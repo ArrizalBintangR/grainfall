@@ -95,11 +95,11 @@ function vault(c: Ctx, gx: number, gy: number): Room | null {
 }
 
 /** Cut a player-sized way along a node route, with planks wherever the climb or the gap would be too long. */
-function dig(c: Ctx, path: number[], r: Reach): void {
-  const { b } = c; let since = 0;
+function dig(c: Ctx, path: number[], r: Reach, keep: { x: number; y: number }[]): void {
+  const { b } = c, safe = (x: number, y: number): boolean => keep.some((k) => Math.abs(x - k.x) <= 14 && y >= k.y + PLAYER_H / 2 && y < k.y + PLAYER_H / 2 + 6); let since = 0;
   path.forEach((n, i) => {
-    const cx = n % RX, cy = (n - cx) / RX, x = cx * RN + 2, y = (cy + 1) * RN;
-    for (let yy = y - 23; yy < y; yy++) for (let xx = x - 8; xx < x + 8; xx++) { const m = b.get(xx, yy); if (IS_SOLID[m]) b.set(xx, yy, M.AIR); }
+    const cx = n % RX, cy = (n - cx) / RX, x = cx * RN + 2, y = r.foot[n] || (cy + 1) * RN;
+    for (let yy = y - 23; yy < y; yy++) for (let xx = x - 8; xx < x + 8; xx++) { const m = b.get(xx, yy); if (IS_SOLID[m] && !safe(xx, yy)) b.set(xx, yy, M.AIR); }
     since = r.foot[n] ? 0 : since + 1;
     if (since >= 6 || (i === path.length - 1 && since > 2)) { for (let xx = x - 11; xx < x + 11; xx++) for (let k = 0; k < 2; k++) if (b.get(xx, y + k) === M.AIR) b.set(xx, y + k, M.PLANK); since = 0; }
   });
@@ -123,8 +123,7 @@ function repair(c: Ctx, s: LevelInfo['spawn'], e: LevelInfo['exit']): Reach | nu
         if (pit < 0) return r; again(pit); path = digRoute(c.b.mat, r, (n) => n === pit, (n) => r.need[n] === 0);
       }
     }
-    (globalThis as any).DBG?.(c, it, r.from[en] < 0 ? 'exit' : 'other', path, r);
-    if (!path.length) continue; dig(c, path, r); r = fix();
+    if (!path.length) continue; dig(c, path, r, [s, e]); r = fix();
   }
   return r.from[en] >= 0 && r.need[sn] <= RISE ? r : null;
 }

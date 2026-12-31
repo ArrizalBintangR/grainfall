@@ -173,6 +173,14 @@ describe('systemic behaviour', () => {
     for (let t = 0; t < 900 && !boom; t++) { if (e.hp > 0 && t < 700) e.alert = 1; step(w); acts.add(e.bb.trace); boom = w.events.some((v) => v.t === 'explode' && Math.abs(v.x - 495) < 30); }
     expect([...acts]).toEqual(expect.arrayContaining(['GetBarrel', 'PlantBomb'])); expect(boom).toBe(true); let left = 0; for (let x = 496; x < 508; x++) for (let y = 380; y < 396; y++) if (w.grid.get(x, y) === M.BRICK) left++; expect(left).toBeLessThan(20);
   });
+  it('husk climbs ledges and drops through planks to reach the player', () => {
+    for (const up of [true, false]) {
+      const w = arena('amber', 1, (g) => { for (let x = 440; x < 520; x++) for (let y = 0; y < 2; y++) { g.set(x, 364 + y, M.PLANK); g.set(x + 30, 326 + y, M.PLANK); } });
+      const p = addPlayer(w, 520, up ? 316 : FLOOR - 9), e = spawnEnemy(w, 'husk', up ? 360 : 500, up ? FLOOR - 9 : 316); e.bb.sleep = 0; let best = 999;
+      for (let t = 0; t < 900; t++) { e.alert = 1; e.bb.sx = p.x; e.bb.sy = p.y; step(w); best = Math.min(best, Math.hypot(e.x - p.x, e.y - p.y)); }
+      expect(best, up ? 'up' : 'down').toBeLessThan(24);
+    }
+  });
   it('skitter climbs walls and ceilings', () => {
     const w = arena(), e = spawnEnemy(w, 'skitter', 330, FLOOR - 8); addPlayer(w, 900, 100); const n = new Set<string>();
     e.face = -1; e.bb.tx = -1;

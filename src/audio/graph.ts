@@ -48,8 +48,8 @@ export class Mixer {
     this.tape = c.createDelay(5); this.tape.delayTime.value = 0; this.tape.connect(mlp);
     // tilt: leave the sub to explosions, give plucks air
     const lo = c.createBiquadFilter(), hi = c.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 130; lo.gain.value = -5; hi.type = 'highshelf'; hi.frequency.value = 1500; hi.gain.value = 5; lo.connect(hi); hi.connect(this.tape);
-    this.musicIn = gainNode(c, 0.36, lo);
-    const conv = c.createConvolver(); conv.buffer = impulse(c, 2.9, { pre: 0.018, bright: 6500, damp: 0.12, early: 0.8, seed: 11 }); conv.connect(gainNode(c, 0.85, this.musicIn)); this.hall = gainNode(c, 1, conv);
+    this.musicIn = gainNode(c, 0.46, lo);
+    const conv = c.createConvolver(); conv.buffer = impulse(c, 2.5, { pre: 0.018, bright: 6500, damp: 0.12, early: 0.8, seed: 11 }); conv.connect(gainNode(c, 0.85, this.musicIn)); this.hall = gainNode(c, 1, conv);
     // ping-pong echo with darkening feedback
     const dl = c.createDelay(2), dr = c.createDelay(2), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2300; lp.Q.value = 0.2;
     this.echo = gainNode(c, 1, lp); lp.connect(dl); const wl = panner(c, -0.65, this.musicIn), wr = panner(c, 0.65, this.musicIn); dl.connect(wl); dl.connect(dr); dr.connect(wr); dr.connect(gainNode(c, 0.38, lp)); dr.connect(gainNode(c, 0.25, this.hall));
@@ -69,7 +69,7 @@ export class Mixer {
     this.sfxIn = gainNode(c, 1, slp);
     const r1 = c.createConvolver(); r1.buffer = impulse(c, 0.5, { pre: 0.004, bright: 5000, damp: 0.25, early: 1.2, seed: 21 });
     const g1 = gainNode(c, 0.5, slp); r1.connect(g1); this.room = gainNode(c, 1, r1); this.roomRet = new Smooth(g1.gain, 0.5, 0.08);
-    const r2 = c.createConvolver(); r2.buffer = impulse(c, 2.3, { pre: 0.03, bright: 4200, damp: 0.1, early: 1, seed: 31 });
+    const r2 = c.createConvolver(); r2.buffer = impulse(c, 1.8, { pre: 0.03, bright: 4200, damp: 0.1, early: 1, seed: 31 });
     const g2 = gainNode(c, 0.3, slp); r2.connect(g2); this.cave = gainNode(c, 1, r2); this.caveRet = new Smooth(g2.gain, 0.3, 0.08);
     const uv = gainNode(c, 1, this.pre); this.uiVol = new Smooth(uv.gain, 1); this.ui = gainNode(c, 1, uv); this.ui.connect(gainNode(c, 0.12, this.hall));
   }

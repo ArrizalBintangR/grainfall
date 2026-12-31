@@ -98,7 +98,7 @@ class BossClock extends EnemyRig {
 }
 /** additive circle outline; dash 0..1 leaves gaps */
 export function ring(e: Env, x: number, y: number, r: number, w: number, c: number, i: number, dash = 0, spin = 0): void {
-  const n = Math.max(12, Math.min(48, Math.round(r * 1.1))) & ~1; let ox = x + Math.cos(spin) * r, oy = y + Math.sin(spin) * r;
+  const n = Math.max(16, Math.min(56, Math.round(r * 1.9))) & ~3; let ox = x + Math.cos(spin) * r, oy = y + Math.sin(spin) * r;
   for (let k = 1; k <= n; k++) { const a = spin + k / n * TAU, qx = x + Math.cos(a) * r, qy = y + Math.sin(a) * r; if (!dash || k % 4 < 4 * (1 - dash)) e.b.line(ox, oy, qx, qy, w, c, i); ox = qx; oy = qy; }
 }
 Object.assign(RIGS, { boss_moth: BossMoth, boss_worm: BossWorm, boss_clock: BossClock });

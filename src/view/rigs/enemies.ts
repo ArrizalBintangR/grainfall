@@ -39,7 +39,10 @@ export function enemyPen(e: Env, r: EnemyRig, n: EnemyEnt, layer = 5): Pen {
   return p;
 }
 /** glint on the striking part in the last moments of a windup */
-function glint(e: Env, x: number, y: number, w: number, c = 0xffe0b0): void { if (w <= 0.02) return; const k = w > 0.72 ? 1 : 0.25, s = (3 + 7 * w) * (w > 0.72 ? 1 + 0.3 * Math.sin(e.t * 50) : 0.6); e.b.line(x - s, y, x + s, y, 0.7, c, k); e.b.line(x, y - s, x, y + s, 0.7, c, k); e.b.glow(x, y, s * 1.4, WARN, 0.5 * w); }
+function glint(e: Env, x: number, y: number, w: number, c = 0xffe0b0): void {
+  if (w <= 0.02) return; const late = clamp01((w - 0.7) / 0.3), s = 1.5 + 2 * w + 4.5 * late, k = 0.25 + 0.75 * late, r = e.t * 3; e.b.glow(x, y, 4 + 7 * w, WARN, 0.55 * w);
+  for (let i = 0; i < 4; i++) { const a = r + i * TAU / 4, l = i % 2 ? s : s * 0.6; e.b.line(x, y, x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.5, 0.7, c, k); e.b.line(x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l, 0.3, c, k); }
+}
 
 // ───────────────────────── husk: a dried-out diver, wrapped, dribbling sand ─────────────────────────
 class Husk extends EnemyRig {
@@ -214,7 +217,7 @@ class Generic extends EnemyRig { draw(e: Env, n: EnemyEnt, x: number, y: number)
 export const RIGS: Record<string, new (seed: number) => EnemyRig> = { husk: Husk, moth: Moth, skitter: Skitter, alchemist: Alchemist, sapper: Sapper, eel: Eel, sentinel: Sentinel, cinder: Cinder };
 export { Generic };
 export function eliteAura(e: Env, n: EnemyEnt, x: number, y: number): void {
-  const c = ELITE_COLOR[n.elite]; if (!c) return; const t = e.t, r = Math.max(n.w, n.h) * 0.75; e.b.glow(x, y, r * 2.1, c, 0.3 + 0.07 * Math.sin(t * 4)); const cy = y - n.h / 2 - 7; // crown pip
+  const c = ELITE_COLOR[n.elite]; if (!c) return; const t = e.t, r = Math.max(n.w, n.h) * 0.75; e.b.glow(x, y, r * 2.1, c, 0.2 + 0.05 * Math.sin(t * 4)); const cy = y - n.h / 2 - 7; // crown pip
   for (const s of [-1, 0, 1]) e.b.line(x + s * 2.2, cy + 1.6, x + s * 2.9, cy - 1.8 - (s ? 0 : 1), 0.9, c, 0.95); e.b.line(x - 2.6, cy + 1.8, x + 2.6, cy + 1.8, 0.9, c, 0.95);
   if (Math.random() < e.dt * 9) { const a = Math.random() * 6.28; e.parts.spawn(n.elite === 1 ? K.EMBER : K.MOTE, x + Math.cos(a) * r, y + Math.sin(a) * r, 0, -14, 0.9, 0.65, c); }
 }

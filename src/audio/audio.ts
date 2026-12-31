@@ -1,7 +1,7 @@
 /** Public audio engine: 100% synthesised, adaptive. Safe to call before unlock() (everything no-ops). Never throws into the game loop. */
 import type { SimEvent } from '../core/types';
 import type { World } from '../sim/world';
-import { Ambience } from './ambience';
+import { Ambience, pour } from './ambience';
 import { Bank } from './bank';
 import { glide, Mixer } from './graph';
 import { Instruments } from './instruments';
@@ -66,10 +66,10 @@ export class AudioEngine {
     // ── what is happening? ──
     let threat = 0, boss = this.forceBoss;
     if (inRun && p) {
-      for (const e of s.enemies) { if (e.hp <= 0) continue; const dx = e.x - p.x, dy = e.y - p.y, d2 = dx * dx + dy * dy; if (e.boss && (e.alert > 0.2 || d2 < 90000)) { boss = true; threat += 1; } else if (d2 < 67600 && e.alert > 0.35) threat += (0.14 + (e.elite ? 0.12 : 0) + Math.min(0.12, e.maxHp / 900)) * (d2 < 14400 ? 1.25 : 1); }
+      for (const e of s.enemies) { if (e.hp <= 0) continue; const dx = e.x - p.x, dy = e.y - p.y, d2 = dx * dx + dy * dy; if (e.boss && (e.alert > 0.2 || e.hp < e.maxHp)) { boss = true; threat += 1; } else if (d2 < 67600 && e.alert > 0.35) threat += (0.14 + (e.elite ? 0.12 : 0) + Math.min(0.12, e.maxHp / 900)) * (d2 < 14400 ? 1.25 : 1); }
     }
     this.heat *= Math.exp(-dt / 5200); const maxHp = p?.stats?.maxHp || 1, alive = !!p && p.state !== 'dead' && p.hp > 0; this.hpFrac = p ? Math.max(0, p.hp / maxHp) : 1;
-    const low = inRun && alive ? Math.max(0, 1 - this.hpFrac / 0.32) : 0, sandy = inRun ? Math.min(1, s.sandfall || 0) : 0;
+    const low = inRun && alive ? Math.max(0, 1 - this.hpFrac / 0.32) : 0, sandy = inRun ? pour(s.sandfall) : 0;
     let target = this.scene === 'run' ? 0.18 + Math.min(0.62, threat) + Math.min(0.32, this.heat * 0.5) + low * 0.14 + sandy * 0.24 + ((s?.floor ?? 1) - 1) * 0.008 : 0.5; if (boss) target = Math.max(target, 0.86); if (s && s.phase !== 'play' && this.scene === 'run') target = 0.12;
     if (this.forceIntensity !== null) target = this.forceIntensity; target = Math.min(1, target); this.intensity += (target - this.intensity) * (1 - Math.exp(-dt / (target > this.intensity ? 900 : 5500)));
 

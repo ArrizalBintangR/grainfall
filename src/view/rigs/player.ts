@@ -11,11 +11,11 @@ import { Biped, blink, end, limb, type Env } from './common';
 
 interface Coat { coat: number; trim: number; hem: number; glow: number }
 const COATS: Coat[] = [
-  { coat: 0x3a4a66, trim: 0x8a7a5a, hem: 0x2c3850, glow: 0 }, { coat: 0x47586e, trim: 0xa9b4bd, hem: 0x37455a, glow: 0 }, { coat: 0x7a4634, trim: 0xe09058, hem: 0x5c3226, glow: 0 }, { coat: 0x6a5528, trim: 0xe0bc50, hem: 0x4e3e1e, glow: 0.1 },
+  { coat: 0x3a4a66, trim: 0x8a7a5a, hem: 0x2c3850, glow: 0 }, { coat: 0x47586e, trim: 0xa9b4bd, hem: 0x37455a, glow: 0 }, { coat: 0x7a4634, trim: 0xe09058, hem: 0x5c3226, glow: 0 }, { coat: 0x7a4c2a, trim: 0xe8bc48, hem: 0x5a361e, glow: 0.1 },
   { coat: 0x2d6a70, trim: 0xa0f0e4, hem: 0x1f4c54, glow: 0.45 }, { coat: 0xa88428, trim: 0xfff0a0, hem: 0x7a5c1a, glow: 0.6 }, { coat: 0x2a1836, trim: 0xff5fa0, hem: 0x4a1f46, glow: 1 },
 ];
 export const CAPE = [0xb8432f, 0x2f8f9a], FLAME = [0xffa53e, 0x6fdcff];
-const LEG1 = 3.7, LEG2 = 3.7, ARM1 = 3.3, ARM2 = 3.3, HIP = 2.5, BOOT = 0x4a3226, GLOVE = 0xd0a878, SLEEVE_K = 0.86;
+const LEG1 = 2.95, LEG2 = 3, ARM1 = 3.3, ARM2 = 3.3, HIP = 2.5, BOOT = 0x4a3226, GLOVE = 0xd0a878, SLEEVE_K = 0.86;
 const ATK_SHOW = 14;
 
 export class PlayerRig {
@@ -24,7 +24,7 @@ export class PlayerRig {
   flameLean = new Spring(0, 0, 2.6, 0.3); face = 1; faceT = 1; lx = NaN; ly = 0; vx = 0; vy = 0; aim = 0; toolT = 99; prevTool = 0; prevAtk = 0; bob = 0; deadT = 0; headFall = 0; headV = 0; headRoll = 0; spin = 0; hop = 0; low = 1;
   trail: number[] = []; crescT = 99;
   /** muzzle & lamp positions in world space for lights and effects */ muzzle = { x: 0, y: 0 }; lamp = { x: 0, y: 0 }; weapon: HeldWeapon = heldWeapon(undefined);
-  constructor() { this.cape = cloth(4, 6, 1.05, 1.75, 0, 0, 0.1); this.cape.gy = 210; this.cape.drag = 0.955; this.scarf = chain(6, 1.5, 0, 0); this.scarf.gy = 60; this.scarf.drag = 0.93; }
+  constructor() { this.cape = cloth(4, 7, 1.25, 1.75, 0, 0, 0.12); this.cape.gy = 210; this.cape.drag = 0.955; this.scarf = chain(6, 1.5, 0, 0); this.scarf.gy = 60; this.scarf.drag = 0.93; }
   reset(x: number, y: number): void {
     const dx = x - (Number.isNaN(this.lx) ? 0 : this.lx), dy = y - (Number.isNaN(this.lx) ? 0 : this.ly);
     this.cape.shift(dx, dy); this.scarf.shift(dx, dy); this.biped.reset(x, y + 9); this.lx = x; this.ly = y; this.vx = this.vy = 0; this.trail.length = 0;
@@ -57,7 +57,7 @@ export class PlayerRig {
     const run = this.biped.moving * (p.ground ? 1 : 0), bobv = Math.abs(Math.sin(this.biped.phase * TAU + 0.6)); this.bob = run * bobv * 1.25 + (1 - run) * (Math.sin(t * 2.4 + o.idx) * 0.28 + 0.1);
     const X = this.xf.set(x, y + 9, rot, sx * lerp(1, 0.94, run), sy, f); // pivot at the soles
     const LX = (lx: number, ly: number): number => X.X(lx * turn, ly - 9), LY = (lx: number, ly: number): number => X.Y(lx * turn, ly - 9);
-    const crouch = Math.max(0, 1 - sq) * 5, hipY = HIP + this.bob * 0.55 + crouch * 0.2 + dk * 5.2, chY = -2.4 + this.bob + crouch * 0.5 + dk * 9.4, chX = lerp(0.35 * run, -4.5, dk);
+    const crouch = Math.max(0, 1 - sq) * 5, hipY = HIP + this.bob * 0.55 + crouch * 0.2 + dk * 3.6, chY = -2.4 + this.bob + crouch * 0.5 + dk * 7.2, chX = lerp(0.35 * run, -4.5, dk);
     const hx = LX(lerp(-0.2, 0.6, dk), hipY), hy = LY(lerp(-0.2, 0.6, dk), hipY), cx = LX(chX, chY), cy = LY(chX, chY);
     // ── feet
     const B = this.biped, base = y + 9; B.onStep = undefined;
@@ -75,25 +75,25 @@ export class PlayerRig {
     if (p.invuln > 0 && !dash && alive && !o.ghost) pen.alpha = 0.55 + 0.45 * Math.sin(t * 38);
     if (rew) { pen.tint = 0x59f0d8; pen.tintK = 0.4; pen.add = 0.12; } else if (p.st.frozen > 0) { pen.tint = 0xa0e8ff; pen.tintK = 0.55; } else if (p.st.burn > 0) { pen.tint = 0xff7a30; pen.tintK = 0.3 + 0.12 * Math.sin(t * 26); } else if (p.st.acid > 0) { pen.tint = 0x9be22d; pen.tintK = 0.25; } else if (p.st.shock > 0) { pen.tint = 0xc0ecff; pen.tintK = Math.sin(t * 60) > 0 ? 0.5 : 0; }
     // ── cloth
-    const cp = this.cape, neckY = -4 + this.bob * 0.9 + crouch * 0.5 + dk * 9; cp.wind = -vx * 0.95 + e.wind * 60 + Math.sin(t * 1.7) * 18; if (dt > 0) {
-      for (let c = 0; c < 4; c++) { const lx = lerp(-2.7, 1.1, c / 3) + chX * dk; cp.hold(c, LX(lx, neckY + 0.4 - Math.sin(c / 3 * Math.PI) * 0.5), LY(lx, neckY + 0.4 - Math.sin(c / 3 * Math.PI) * 0.5)); } cp.step(dt, (qx, qy) => solidAt(e.g, qx, qy));
+    const cp = this.cape, neckY = -4 + this.bob * 0.9 + crouch * 0.5 + dk * 7; cp.wind = -vx * 0.95 - f * 46 + e.wind * 60 + Math.sin(t * 1.7) * 18; if (dt > 0) {
+      for (let c = 0; c < 4; c++) { const lx = lerp(-3.5, 0.6, c / 3) + chX * dk; cp.hold(c, LX(lx, neckY + 0.4 - Math.sin(c / 3 * Math.PI) * 0.5) - (dk > 0 ? dk * f * (3 - c) * 1.2 : 0), Math.min(LY(lx, neckY + 0.4 - Math.sin(c / 3 * Math.PI) * 0.5), y + 7.5)); } cp.step(dt, (qx, qy) => solidAt(e.g, qx, qy + 0.6));
       const s = this.scarf; s.hold(0, LX(-1.6 + chX * dk, neckY), LY(-1.6 + chX * dk, neckY)); s.wind = -vx * 1.7 + e.wind * 90 - f * 34 + Math.sin(t * 5) * 30; s.step(dt); }
     if (dash || (st0 === 'jump' && this.trail.length)) { this.trail.unshift(x, y); if (this.trail.length > 16) this.trail.length = 16; } else if (this.trail.length && dt > 0) this.trail.length = Math.max(0, this.trail.length - 2);
     for (let i = 0; i + 3 < this.trail.length; i += 2) { const k = 1 - i / this.trail.length; e.b.line(this.trail[i], this.trail[i + 1], this.trail[i + 2], this.trail[i + 3], 13 * k, mix(flameC, 0xff5a30, i / 16), 0.34 * k * k); }
     const coat = co.coat, capeC = tier === 6 ? 0x7a1f5a : cape;
-    drawCloth(pen, cp, 4, 6, capeC, tier >= 3 ? co.trim : shade(capeC, 1.18), 0);
+    drawCloth(pen, cp, 4, 7, capeC, tier >= 3 ? co.trim : shade(capeC, 1.18), 0);
     // ── back arm
     const w = this.pickWeapon(p, dt); this.weapon = w; const aim = this.aim;
     const shx = LX(chX - 0.2, chY - 0.5), shy = LY(chX - 0.2, chY - 0.5);
     const melee = w.fam === 'blade', cd = Math.max(8, itemById(p.loadout.weapon?.id ?? '')?.weapon?.cooldown ?? 20), at = p.atkT, usingTool = this.toolT < ATK_SHOW, swinging = melee && at < Math.min(cd, 16) && !usingTool;
-    let wa = aim, reach = 4.3 - this.recoil.x * 0.35, wy = 0;
+    let wa = aim, reach = 5 - this.recoil.x * 0.35, wy = 1.3;
     if (melee) { const arc = Math.min(itemById(p.loadout.weapon?.id ?? '')?.weapon?.arc ?? 2, 3.4), dir = (p.combo % 2 ? -1 : 1) * f; const D = Math.min(cd, 16);
-      if (swinging) { const u = track([[0, -0.62], [1.2, -0.7], [5.5, 0.56, quadOut], [D, 0.42]], at); wa = aim + arc * u * dir; reach = track([[0, 3.2], [3, 6.2, quadOut], [D, 4.4]], at); } else { wa = aim + (-0.75 + Math.sin(t * 2.4) * 0.05) * f; reach = 4.2; wy = 0.6; } }
+      if (swinging) { const u = track([[0, -0.62], [1.2, -0.7], [5.5, 0.56, quadOut], [D, 0.42]], at); wa = aim + arc * u * dir; reach = track([[0, 3.2], [3, 6.2, quadOut], [D, 4.4]], at); } else { wa = aim + (-0.5 + Math.sin(t * 2.4) * 0.05) * f; reach = 4.6; wy = 2.6 + Math.sin(aim) * 0.6; } }
     if (w.fam === 'bomb') { if (usingTool) { const u = clamp01(this.toolT / 8); wa = aim - (1 - quadOut(u)) * 2.4 * f; reach = lerp(3, 6.4, quadOut(u)); } else reach = 4; }
-    if (!alive) { wa = lerp(aim, f > 0 ? 0.25 : Math.PI - 0.25, dk); }
+    if (!alive) { wa = lerp(aim, f > 0 ? 0.05 : Math.PI - 0.05, dk); }
     if (rew) { wa = aim + Math.sin(t * 4) * 0.5; }
     const twoOff = w.two ? Math.min(4.2, w.len * 0.32) : 0, kick = this.recoil.x * 0.05 * f;
-    const gx = shx + Math.cos(wa) * reach + (alive ? 0 : f * 2), gy = shy + Math.sin(wa) * reach + 0.7 + wy + (alive ? 0 : 1.5 * dk), wrot = wa - kick * 1.4;
+    const gx = shx + Math.cos(wa) * reach + (alive ? 0 : f * 2), gy = shy + Math.sin(wa) * reach + 0.7 + wy + (alive ? 0 : -0.6 * dk), wrot = wa - kick * 1.4;
     const cw = Math.cos(wrot), sw = Math.sin(wrot), bend = f, sleeve = shade(coat, SLEEVE_K);
     const armR = 1.15;
     if (wall) limb(pen, shx, shy, x - f * 4.2, y - 6.5, ARM1, ARM2, bend, armR, 1, 0.9, shade(coat, 0.7), shade(coat, 0.7));
@@ -138,14 +138,14 @@ export class PlayerRig {
     const hx = X.X(lx * turn, ly - 9), hy = X.Y(lx * turn, ly - 9), c = Math.cos(hrot), sn = Math.sin(hrot); this.lamp.x = hx; this.lamp.y = hy;
     const hpK = clamp01(p.hp / maxHp); this.low = damp(this.low, alive ? 0.5 + 0.5 * Math.min(1, hpK * 1.5) : 0, alive ? 5 : 3.5, dt); const k = this.low, fl = 1 + 0.06 * Math.sin(t * 13 + idx) + 0.05 * Math.sin(t * 23.7) + (hpK < 0.3 ? 0.18 * Math.sin(t * 9) : 0);
     // glass (glows), flame (three blobs, tip lags), face
-    pen.disc(hx, hy + 0.5, 3.75, mix(0x2a1a1c, shade(col, 0.55), k), 0.35 * k); const tip = this.flameLean.x;
+    pen.box(hx, hy + 0.4, 7.2 * (0.55 + 0.45 * turn), 6, hrot, 0.8, mix(0x2a1a1c, shade(col, 0.55), k), 0.35 * k); const tip = this.flameLean.x;
     if (k > 0.05) { const px = (u: number, v: number): number => hx + u * c - v * sn, py = (u: number, v: number): number => hy + u * sn + v * c;
-      pen.cap(px(0, 1.7), py(0, 1.7), 2.35 * k * fl, px(tip * 0.4, -0.8), py(tip * 0.4, -0.8), 1.55 * k * fl, col, 1.15); pen.cap(px(tip * 0.4, -0.8), py(tip * 0.4, -0.8), 1.5 * k, px(tip, -2.9 * fl), py(tip, -2.9 * fl), 0.3, shade(col, 1.15), 1.25); pen.cap(px(0, 2), py(0, 2), 1.6 * k, px(tip * 0.3, 0.1), py(tip * 0.3, 0.1), 1.05 * k, mix(col, 0xfff4d0, 0.75), 1.5);
+      pen.cap(px(0, 1.7), py(0, 1.7), 2.35 * k * fl, px(tip * 0.4, -0.8), py(tip * 0.4, -0.8), 1.55 * k * fl, col, 0.9); pen.cap(px(tip * 0.4, -0.8), py(tip * 0.4, -0.8), 1.5 * k, px(tip, -2.9 * fl), py(tip, -2.9 * fl), 0.3, shade(col, 1.1), 1); pen.cap(px(0, 2), py(0, 2), 1.6 * k, px(tip * 0.3, 0.1), py(tip * 0.3, 0.1), 1.05 * k, mix(col, 0xfff4d0, 0.6), 1.1);
       // eyes look where you aim
       const ax = Math.cos(this.aim) * 0.85, ay = Math.sin(this.aim) * 0.6, bl = p.state === 'hurt' ? 0.25 : blink(t, idx + 1); for (const s1 of [-1, 1]) pen.cap(px(s1 * 1.05 * turn + ax, 0.7 + ay - 0.55 * bl), py(s1 * 1.05 * turn + ax, 0.7 + ay - 0.55 * bl), 0.46, px(s1 * 1.05 * turn + ax, 0.7 + ay + 0.5 * bl), py(s1 * 1.05 * turn + ax, 0.7 + ay + 0.5 * bl), 0.46, 0x24101a); }
     pen.sprite('wick_frame', hx, hy, hrot, 0.9 * (0.55 + 0.45 * turn) * f, 0.9, 0xffffff, 1);
     // glass highlight + corona
-    pen.cap(hx - 1.9, hy - 0.9, 0.28, hx - 2.1, hy + 0.7, 0.24, 0xffffff, 0.5); if (!ghost) { e.b.glow(hx, hy, 15 * k + 2, col, 0.34 * k * fl); if (p.st.burn > 0 && Math.random() < dt * 40) e.parts.spawn(K.EMBER, hx, hy + 6, 0, -20, 0.7, 0.7, 0xff8030); }
+    pen.cap(hx - 1.9, hy - 0.9, 0.28, hx - 2.1, hy + 0.7, 0.24, 0xffffff, 0.5); if (!ghost) { e.b.glow(hx, hy, 14 * k + 2, col, 0.2 * k * fl); if (p.st.burn > 0 && Math.random() < dt * 40) e.parts.spawn(K.EMBER, hx, hy + 6, 0, -20, 0.7, 0.7, 0xff8030); }
     if (!alive && this.deadT > 0.35 && this.deadT < 2.4 && Math.random() < dt * 16) e.parts.spawn(K.SMOKE, hx, hy - 3, 0, -12, 1.4, 3, 0x5a5460);
   }
   /** melee sweep mesh: additive crescent that eats its own tail */

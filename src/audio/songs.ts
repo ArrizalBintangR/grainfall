@@ -28,7 +28,7 @@ const DORIAN_D = [2, 4, 5, 7, 9, 11, 0], B_MIN = [11, 1, 2, 4, 6, 7, 9], E_PHR =
 
 export const SONGS: Record<SongId, Song> = {
   title: {
-    id: 'title', bpm: 66, steps: 16, swing: 0, scale: D_MIN, arpInst: 'harp', arpLo: 57, bassLo: 33, padLo: 53, padCut: 900, padGain: 1, bassKind: 'sub',
+    id: 'title', bpm: 66, steps: 16, swing: 0, scale: D_MIN, arpInst: 'harp', arpLo: 57, bassLo: 33, padLo: 53, padCut: 1000, padGain: 0.78, bassKind: 'sub',
     kit: {}, combat: {}, pulse: { tick: ['5...3...5...3...'] }, ost: [], fill: '', fillInst: 'tek',
     sections: {
       I: { chords: ['Dm9', 'Bbmaj7'], arp: ['................', '0...2...4...3...'], next: 'A' },
@@ -83,7 +83,7 @@ export const SONGS: Record<SongId, Song> = {
     mix: { pad: [0, 0, 0.9, 0.7], arp: [0.04, 0.16, 0.85, 0.8], melody: [0, 0.05, 0.95, 0.6], bass: [0.08, 0.28, 0.9, 1], pulse: [0, 0, 0.55, 0.35], perc: [0.1, 0.34, 0.85, 0.9], tension: [0.34, 0.6, 0.6, 0.9], combat: [0.45, 0.72, 0.8, 1], boss: [0, 0, 1, 1] },
   },
   drowned: {
-    id: 'drowned', bpm: 78, steps: 16, swing: 0, scale: B_MIN, arpInst: 'harp', arpLo: 59, bassLo: 33, padLo: 52, padCut: 700, padGain: 1.05, bassKind: 'sub',
+    id: 'drowned', bpm: 78, steps: 16, swing: 0, scale: B_MIN, arpInst: 'harp', arpLo: 59, bassLo: 33, padLo: 52, padCut: 820, padGain: 0.72, bassKind: 'sub',
     kit: { kick_soft: ['9.....3...7.....', '9.........7..3..'], rim: ['....4.......4.2.', '....4..2....4...'], shaker: ['2.3.2.3.2.3.2.3.'], drip: ['......4.........', '...........5..3.'] },
     combat: { taiko: ['9.....7...8..4..', '9..4..7...8..45.'], taiko_h: ['...3..3....3..34', '...3..3..3.3.345'], clap: ['....7.......8...'], shaker: ['4344434443444344'] },
     pulse: { drip: ['........3.......', '..............4.', '...3............', '................'] }, ost: ['0..0..0.0..0..0.', '0..0..0.0..1..2.'], fill: '........4.4.5.67', fillInst: 'taiko_h',
@@ -125,7 +125,7 @@ export const SONGS: Record<SongId, Song> = {
     mix: { pad: [0, 0, 0.9, 0.75], arp: [0.1, 0.25, 0.7, 0.75], melody: [0, 0.08, 0.7, 0.55], bass: [0.06, 0.22, 0.8, 0.95], pulse: [0, 0, 0.5, 0.2], perc: [0.1, 0.32, 0.75, 0.85], tension: [0.32, 0.58, 0.65, 0.9], combat: [0.45, 0.72, 0.75, 0.95], boss: [0, 0, 1, 1] },
   },
   dead: {
-    id: 'dead', bpm: 54, steps: 16, swing: 0, scale: D_MIN, arpInst: 'harp', arpLo: 50, bassLo: 33, padLo: 50, padCut: 560, padGain: 1, bassKind: 'sub',
+    id: 'dead', bpm: 54, steps: 16, swing: 0, scale: D_MIN, arpInst: 'harp', arpLo: 50, bassLo: 33, padLo: 50, padCut: 640, padGain: 0.8, bassKind: 'sub',
     kit: {}, combat: {}, pulse: { tick: ['4...............'] }, ost: [], fill: '', fillInst: 'tek',
     sections: {
       I: { chords: ['Dm'], next: 'A' },

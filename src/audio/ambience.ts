@@ -6,17 +6,19 @@ import type { Mixer } from './graph';
 import type { Sfx } from './sfx';
 
 const DIRS = Array.from({ length: 8 }, (_, i) => [Math.cos((i / 8) * Math.PI * 2 + 0.2), Math.sin((i / 8) * Math.PI * 2 + 0.2)]);
+/** WorldState.sandfall counts ticks since the pour began → 0..1 strength (a clear step at first, then swelling for ~40 s) */
+export const pour = (ticks: number): number => (ticks > 0 ? Math.min(1, 0.35 + ticks / 3600) : 0);
 interface Bed { v: number; pan: number }
 export class Ambience {
   private acc = 999; open = 0.3; readonly fire: Bed = { v: 0, pan: 0 }; readonly water: Bed = { v: 0, pan: 0 }; readonly lava: Bed = { v: 0, pan: 0 }; readonly sand: Bed = { v: 0, pan: 0 };
   constructor(private mix: Mixer, private sfx: Sfx) {}
   update(w: World, x: number, y: number, dt: number): void {
     this.acc += dt; if (this.acc > 240 && w.grid) { this.acc = 0; this.probe(w, x, y); }
-    const sf = Math.min(1, Math.max(0, w.s.sandfall || 0)), b: BiomeId = w.s.info?.biome ?? 'hub';
+    const sf = pour(w.s.sandfall), b: BiomeId = w.s.info?.biome ?? 'hub';
     const bed = (k: string, name: string, q: Bed, max: number, rate = 1): void => { if (q.v > 0.01) this.sfx.loop('amb_' + k, name, q.v * max, { raw: true, pan: q.pan, keep: 0.4, tau: 0.35, rate }); };
     bed('fire', 'lp_fire', this.fire, 0.5); bed('water', 'lp_water', this.water, 0.3); bed('lava', 'lp_lava', this.lava, 0.5);
     bed('sand', 'lp_sand', { v: Math.max(this.sand.v, sf * 0.8), pan: this.sand.pan * (1 - sf) }, 0.42);
-    this.sfx.loop('amb_wind', 'lp_wind', b === 'hub' ? 0.05 : 0.07 + 0.08 * this.open, { raw: true, keep: 0.4, tau: 1, rate: b === 'drowned' ? 0.75 : b === 'kiln' ? 0.6 : 1 });
+    this.sfx.loop('amb_wind', 'lp_wind', b === 'hub' ? 0.03 : 0.045 + 0.055 * this.open, { raw: true, keep: 0.4, tau: 1, rate: b === 'drowned' ? 0.75 : b === 'kiln' ? 0.6 : 1 });
     if (b === 'kiln' || b === 'drowned') this.sfx.loop('amb_hum', 'lp_hum', b === 'kiln' ? 0.05 : 0.03, { raw: true, keep: 0.4, tau: 1, rate: b === 'kiln' ? 1 : 0.75 });
   }
   private probe(w: World, x: number, y: number): void {

@@ -186,7 +186,7 @@ div.opt{grid-template-columns:1fr auto}
 .boss{width:30rem;max-width:44vw;text-align:center}.boss b{font:600 1.15rem/1.3 var(--disp)}.bbar{height:.8rem;background:#120e1cd9;box-shadow:0 0 0 1px var(--brass);border-radius:.15rem}.bf{display:block;height:100%;width:var(--p,100%);background:linear-gradient(#e0487f,#8a1f4c)}
 .tr{position:absolute;right:0;top:0;display:flex;flex-direction:column;align-items:flex-end;gap:.5rem}
 .purse b{transition:transform .1s}.purse.up b{transform:scale(1.12)}
-.map{position:relative;width:10rem;background:#120e1c8c;box-shadow:0 0 0 1px #c9a25a66;border-radius:.2rem;overflow:hidden}.map canvas{display:block;width:100%;image-rendering:pixelated}.map .fl{position:absolute;left:.4rem;bottom:.2rem;font-size:.8rem}
+.map{position:relative;width:10rem;background:#120e1cdb;box-shadow:0 0 0 1px #c9a25a66;border-radius:.2rem;overflow:hidden}.map canvas{display:block;width:100%;image-rendering:pixelated}.map .fl{position:absolute;left:.4rem;bottom:.2rem;font-size:.8rem}
 .kit{position:absolute;left:0;bottom:0;display:flex;gap:.5rem}
 .ks{position:relative;width:4.2rem;height:4.4rem;background:#120e1cb8;border-radius:.2rem;border-bottom:3px solid var(--c);text-align:center}.ks .ic{width:2.9rem;height:2.9rem;margin:.15rem auto 0}.ks small{position:absolute;left:0;right:0;bottom:.12rem;font-size:.72rem;line-height:1;white-space:nowrap}.ks.none{opacity:.35}
 .cd{position:absolute;left:0;right:0;bottom:0;height:var(--cd,0%);background:#0d0a15b8}

@@ -21,11 +21,11 @@ const BODY: Record<BiomeId, string> = {
   hub: /* glsl */`
 vec3 bg(vec2 s,vec2 cam){
   vec2 c=cam-uAnchor; vec2 p=s+c*.06; vec3 warm=vec3(1.,.55,.2);
-  vec3 col=mix(vec3(.030,.022,.050),vec3(.075,.045,.060),smoothstep(-130.,130.,p.y)); float gl=exp(-dot(p*vec2(.009,.007),p*vec2(.009,.007))*1.2); col+=warm*gl*.16;
+  vec3 col=mix(vec3(.020,.015,.040),vec3(.055,.030,.045),smoothstep(-130.,130.,p.y)); float gl=exp(-dot(p*vec2(.009,.007),p*vec2(.009,.007))*1.2); col+=warm*gl*.16;
   col*=.8+.5*N(p*.7+vec2(uT*.6,0.)).r;
-  { vec2 q=s+c*.09; for(int i=0;i<4;i++){ float f=float(i); vec2 g=vec2(-170.+f*118.+20.*sin(f*3.),-70.+75.*mod(f,2.)); float r=34.+13.*mod(f*2.,3.); float w=uT*.09*(mod(f,2.)<.5?1.:-1.); float d=gear(q-g,r,14.+2.*f,w), d2=gear(q-g+vec2(1.3,1.6),r,14.+2.*f,w); col=sil(col,vec3(.050,.034,.044),vec3(.17,.095,.05),d,d2,1.); } }
+  { vec2 q=s+c*.09; for(int i=0;i<4;i++){ float f=float(i); vec2 g=vec2(-170.+f*118.+20.*sin(f*3.),-70.+75.*mod(f,2.)); float r=34.+13.*mod(f*2.,3.); float w=uT*.09*(mod(f,2.)<.5?1.:-1.); float d=gear(q-g,r,14.+2.*f,w), d2=gear(q-g+vec2(1.3,1.6),r,14.+2.*f,w); col=sil(col,vec3(.022,.014,.024),vec3(.30,.16,.07),d,d2,1.); } }
   { vec2 q=s+c*.16+vec2(0.,10.); float ay=abs(q.y); float t=clamp(ay/125.,0.,1.); float w=7.+104.*pow(sin(t*1.5708),1.6); if(ay>125.) w=111.; float d=abs(q.x)-w; float in_=aa(d,1.)*step(ay,128.);
-    float n=N(q*1.5).r; vec3 gc=col*.8+vec3(.035,.05,.055); col=mix(col,gc,in_);
+    float n=N(q*1.5).r; vec3 gc=col*.85+vec3(.012,.022,.026); col=mix(col,gc,in_);
     float topS=q.y+68.+6.*exp(-q.x*q.x*.0009)*-1.+abs(q.x)*-.06; float sa=in_*step(q.y,0.)*smoothstep(-.8,.8,q.y+72.-8.*exp(-q.x*q.x*.002)); 
     float pile=q.y-(118.-62.*exp(-abs(q.x)*.022)); float sb=in_*smoothstep(-.8,.8,pile)*step(0.,q.y); float grain=N(q*5.+vec2(0.,-uT*9.*step(q.y,0.))).b;
     vec3 sand=mix(vec3(.42,.24,.07),vec3(.85,.55,.18),.35+.4*n+.25*grain); float sh=1.-.55*smoothstep(0.,1.,abs(q.x)/max(w,1.)); col=mix(col,sand*sh*.75,max(sa,sb));
@@ -37,11 +37,11 @@ vec3 bg(vec2 s,vec2 cam){
   return col; }`,
   amber: /* glsl */`
 vec3 bg(vec2 s,vec2 cam){ vec2 c=cam-uAnchor; vec3 col; vec3 gold=vec3(1.,.62,.24);
-  { vec2 p=s+c*.05; col=mix(vec3(.115,.070,.048),vec3(.036,.024,.044),smoothstep(-150.,130.,p.y+40.*N(p*.4).r)); col+=gold*.10*exp(-dot((p-vec2(40.,-70.))*.008,(p-vec2(40.,-70.))*.008)); col*=.7+.7*N(p*.9+vec2(uT*.8,uT*.2)).r; }
+  { vec2 p=s+c*.05; col=mix(vec3(.110,.052,.030),vec3(.026,.018,.040),smoothstep(-150.,130.,p.y+40.*N(p*.4).r)); col+=gold*.12*exp(-dot((p-vec2(40.,-70.))*.008,(p-vec2(40.,-70.))*.008)); col*=.7+.7*N(p*.9+vec2(uT*.8,uT*.2)).r; }
   { vec2 p=s+c*.08; for(int i=0;i<2;i++){ float f=float(i); vec2 g=vec2(-230.+f*430.,60.-f*150.); float d=abs(length(p-g)-230.); col+=vec3(.5,.58,.5)*(.10*exp(-d*.25)+.045*exp(-d*.03)); } }
-  { vec2 p=s+c*.13; float k=floor(p.x/170.); for(int i=0;i<2;i++){ float id=k+float(i)-.0; float r=30.+34.*h1(id); vec2 g=vec2(id*170.+60.*h1(id+9.),-70.+160.*h1(id+4.)); float w=uT*.12*(mod(id,2.)<.5?1.:-1.); float n=12.+floor(8.*h1(id+2.)); float d=gear(p-g,r,n,w),d2=gear(p-g+vec2(-1.4,1.7),r,n,w); col=sil(col,vec3(.070,.044,.038),vec3(.24,.14,.06),d,d2,1.1); } }
-  { vec2 p=s+c*.2; float k=floor(p.x/76.); float x=mod(p.x,76.)-38.+20.*(h1(k)-.5); float on=step(.42,h1(k+7.)); float w=1.2+2.2*h1(k+3.); float st=smoothstep(w+1.,w*.3,abs(x+.7*sin(p.y*.05+uT)))*on; float n=N(vec2(p.x*2.2,p.y*.9-uT*85.)).b*.5+.5*N(vec2(p.x*3.,p.y*.35-uT*60.)).r; col+=gold*st*n*.42; col+=gold*on*.03*exp(-abs(x)*.12); }
-  { vec2 p=s+c*.28; float id=floor(p.x/128.); vec2 l=vec2(mod(p.x,128.)-64.,mod(p.y+70.*h1(id*1.7),190.)-95.); float br=(N(p*1.4).r-.5)*13.; float hole=length(vec2(l.x,min(l.y+18.,0.)))-38.-br*.5; hole=max(hole,l.y-66.); float dd=-hole; dd=max(dd,-(l.y+92.+br)); vec2 l2=l+vec2(-1.6,1.8); float h2=max(length(vec2(l2.x,min(l2.y+18.,0.)))-38.-br*.5,l2.y-66.); col=sil(col,vec3(.047,.030,.036)*(.7+.6*N(p*3.).r),vec3(.17,.095,.045),dd,max(-h2,-(l2.y+92.+br)),1.2); }
+  { vec2 p=s+c*.13; float k=floor(p.x/170.); for(int i=0;i<2;i++){ float id=k+float(i)-.0; float r=30.+34.*h1(id); vec2 g=vec2(id*170.+60.*h1(id+9.),-70.+160.*h1(id+4.)); float w=uT*.12*(mod(id,2.)<.5?1.:-1.); float n=12.+floor(8.*h1(id+2.)); float d=gear(p-g,r,n,w),d2=gear(p-g+vec2(-1.4,1.7),r,n,w); col=sil(col,vec3(.030,.017,.022),vec3(.34,.18,.06),d,d2,1.1); } }
+  { vec2 p=s+c*.2; float k=floor(p.x/76.); float x=mod(p.x,76.)-38.+20.*(h1(k)-.5); float on=step(.42,h1(k+7.)); float w=1.2+2.2*h1(k+3.); float st=smoothstep(w+1.,w*.3,abs(x+.7*sin(p.y*.05+uT)))*on; float n=N(vec2(p.x*2.2,p.y*.9-uT*85.)).b*.5+.5*N(vec2(p.x*3.,p.y*.35-uT*60.)).r; col+=gold*st*n*.75; col+=gold*on*.05*exp(-abs(x)*.12); }
+  { vec2 p=s+c*.28; float id=floor(p.x/128.); vec2 l=vec2(mod(p.x,128.)-64.,mod(p.y+70.*h1(id*1.7),190.)-95.); float br=(N(p*1.4).r-.5)*13.; float hole=length(vec2(l.x,min(l.y+18.,0.)))-38.-br*.5; hole=max(hole,l.y-66.); float dd=-hole; dd=max(dd,-(l.y+92.+br)); vec2 l2=l+vec2(-1.6,1.8); float h2=max(length(vec2(l2.x,min(l2.y+18.,0.)))-38.-br*.5,l2.y-66.); col=sil(col,vec3(.018,.011,.018)*(.7+.6*N(p*3.).r),vec3(.26,.13,.05),dd,max(-h2,-(l2.y+92.+br)),1.2); }
   col+=gold*.035*N(s*.6+c*.4+vec2(uT*4.,uT*1.4)).a*smoothstep(-90.,110.,s.y);
   return col; }`,
   drowned: /* glsl */`

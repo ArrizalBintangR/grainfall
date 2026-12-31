@@ -9,7 +9,7 @@ const sm = (a: number, b: number, x: number): number => { if (b <= a) return 1; 
 const HALL: Record<LayerId, number> = { pad: 0.45, bass: 0.03, arp: 0.24, melody: 0.4, pulse: 0.35, perc: 0.16, tension: 0.6, combat: 0.2, boss: 0.45 };
 const ECHO: Record<LayerId, number> = { pad: 0, bass: 0, arp: 0.14, melody: 0.26, pulse: 0.12, perc: 0.03, tension: 0, combat: 0, boss: 0.06 };
 /** static layer trims, balanced by measurement (dev/audio.html render mode) */
-const TRIM: Record<LayerId, number> = { pad: 0.24, bass: 0.44, arp: 0.34, melody: 0.38, pulse: 0.24, perc: 0.5, tension: 0.6, combat: 0.6, boss: 0.72 };
+const TRIM: Record<LayerId, number> = { pad: 0.24, bass: 0.36, arp: 0.34, melody: 0.38, pulse: 0.24, perc: 0.62, tension: 0.6, combat: 0.9, boss: 0.72 };
 const PAN: Record<string, number> = { tek: 0.25, shaker: -0.35, rim: 0.4, taiko_h: 0.22, metal_hit: -0.3, hat_ind: 0.3, chain: 0.45, anvil: -0.2, tick: -0.15, drip: 0.5 };
 const LEAD_GAIN: Partial<Record<LeadId, number>> = { oud: 0.95, kalimba: 0.8, musicbox: 0.62, fmbell: 0.75, glass: 0.72, felt: 1, harp: 0.9, horn: 1, reed: 0.85, strings: 0.8 };
 const COMBAT_GAIN: Record<string, number> = { taiko: 1, taiko_h: 0.6, clap: 0.4, anvil: 0.34, metal_hit: 0.3, hat_ind: 0.22, shaker: 0.4 };
@@ -121,7 +121,7 @@ export class Director {
   intensity = 0; boss = false; tempo = 1; key = 0; lastChord: Chord = { root: 2, pcs: [2, 5, 9] }; lastKey = 0; silence: AudioBuffer;
   private cur: Player | null = null; private fresh = true; private seed = 1; readonly sting: Dest; private lookahead = 0.22;
   constructor(readonly mix: Mixer, readonly ins: Instruments, readonly bank: Bank) {
-    this.silence = mix.ctx.createBuffer(1, 32, mix.ctx.sampleRate); const g = gainNode(mix.ctx, 0.5, mix.musicIn); this.sting = { dry: g, hall: mix.hall, hallAmt: 0.25 };
+    this.silence = mix.ctx.createBuffer(1, 32, mix.ctx.sampleRate); const g = gainNode(mix.ctx, 0.3, mix.sfxIn), h = gainNode(mix.ctx, 0.3, mix.cave); this.sting = { dry: g, hall: h, hallAmt: 0.9 }; // via sfx bus: audible with music off, untouched by ducking
   }
   get songId(): SongId | null { return this.cur?.song.id ?? null; }
   get info(): string { const p = this.cur; return p ? `${p.song.id} ${p.section}${p.secBar} bpm ${p.bpm.toFixed(0)} key ${p.key >= 0 ? '+' : ''}${p.key} lead ${p.inst ?? '-'}` : '-'; }

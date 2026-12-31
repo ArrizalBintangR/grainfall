@@ -39,10 +39,18 @@ function swatch(): void {
 }
 if (scene === 'gen') {
   const mod = await import('../src/sim/gen/index'); const g = await import('../src/sim/grid');
-  const lv = (mod as any).generateLevel(num('seed', 7), num('floor', 1), 0) as { info: LevelInfo; mat: Uint8Array; aux: Uint8Array };
+  const lv: { info: LevelInfo; mat: Uint8Array; aux: Uint8Array } = Q.has('hub') ? (mod as any).generateHub(num('seed', 7)) : (mod as any).generateLevel(num('seed', 7), num('floor', 1), 0);
   info = lv.info; grid = g.Grid.fromLevel(lv.mat, lv.aux);
 } else if (scene === 'swatch') swatch(); else cave();
 
+if (Q.has('sim')) { // run the real sand automaton: burning wood, steam over lava, live current
+  const g = await import('../src/sim/grid'), sd = await import('../src/sim/sand');
+  if (scene !== 'gen') grid = g.Grid.fromLevel(mat, aux);
+  let tick = 0; const step = (n: number): void => { for (let i = 0; i < n; i++) sd.stepSand(grid, tick++, () => {}); };
+  if (scene === 'cave') { grid.ignite(580, 328, 6); grid.ignite(598, 360, 5); grid.fill(630, 300, 10, M.GAS, 0.6); grid.fill(420, 380, 9, M.STEAM, 0.8); grid.fill(505, 300, 8, M.WATER, 1); grid.fill(560, 290, 9, M.ICHOR, 1); }
+  step(num('sim', 50)); if (scene === 'cave') grid.zap(620, 395, 6, 900);
+  (window as any).__step = () => step(1);
+}
 const sprites: SpriteDef[] = [
   { id: 'lamp', w: 12, h: 16, paint(c, w) { c.fillStyle = '#b08a4a'; c.fillRect(3, 1, 6, 2); c.fillRect(2, 12, 8, 3); c.fillStyle = '#ffd890'; c.beginPath(); c.ellipse(w / 2, 7.5, 3.6, 4.5, 0, 0, 7); c.fill(); }, glow(c, w) { c.fillStyle = '#ffb45a'; c.beginPath(); c.ellipse(w / 2, 7.5, 3.4, 4.2, 0, 0, 7); c.fill(); } },
   { id: 'skull', w: 20, h: 20, paint(c) { c.fillStyle = '#d8ccb4'; c.beginPath(); c.arc(10, 9, 8, 0, 7); c.fill(); c.fillRect(6, 14, 8, 5); c.fillStyle = '#1a1420'; c.beginPath(); c.arc(7, 9, 2.4, 0, 7); c.arc(13, 9, 2.4, 0, 7); c.fill(); } },
@@ -78,7 +86,7 @@ function churn(): void { // flicker fire/smoke so gases look alive
 }
 function frameFn(): void {
   const now = performance.now(), dt = now - tPrev; tPrev = now; frame++; const t = Q.has('still') ? 3 : now / 1000;
-  if (scene === 'cave' && frame % 3 === 1) churn();
+  if (Q.has('sim')) (window as any).__step(); else if (scene === 'cave' && frame % 3 === 1) churn();
   const cx = num('x', defX) + mx * 120, cy = num('y', defY) + my * 80, b = r.batch;
   r.begin({ x: cx, y: cy, w: vw, h: vh, rot: num('rot', 0), zoom: num('zoom', 1) });
   if (!Q.has('bare')) {
@@ -100,6 +108,9 @@ function frameFn(): void {
   const post: PostParams = { time: t, rewind: num('rewind', 0), hurt: num('hurt', 0), lowHp: num('low', 0), chroma: num('chroma', 0), flash: 0, flashColor: 0xffffff, desat: 0, biome: scene === 'gen' ? info.biome : biome, bossTint: num('boss', 0), underwater: num('wet', 0), crt: Q.has('crt'), fade: 0, slow: num('slow', 0),
     shocks: Q.has('shock') ? [{ x: cx + 20, y: cy, r: 46, str: 1 }] : [] };
   r.end(grid, post);
+  if (Q.has('par')) { // raw parallax layer (upside down buffer, hence the CSS flip)
+    const R = r as any, p = R.par[info.biome].use(); p.tex('uN', 0, R.noise); gl.bindVertexArray(R.vaoEmpty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); canvas.style.transform = 'scaleY(-1)';
+  }
   const e = gl.getError(); if (e) console.error('GL error', e);
   ms.push(dt); if (ms.length > 20) ms.shift();
   S.textContent = Q.has('hud') ? `${(ms.reduce((a, v) => a + v, 0) / ms.length).toFixed(1)}ms cpu ${r.stats.ms.toFixed(1)} draws ${r.stats.draws} lights ${r.stats.lights} chunks ${r.stats.chunks}` : '';

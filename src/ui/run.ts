@@ -1,6 +1,7 @@
 import { blessingById, RARITY_NAMES, synergyTags } from '../data/blessings';
 import { TIER_LEVEL, TIER_NAMES, TIER_ROMAN, SLOTS } from '../data/items';
 import { DMG_PER_LEVEL, HP_PER_LEVEL, MAX_LEVEL, xpForNext } from '../data/progression';
+import { DEATH_LINES, WIN_LINES } from '../data/story';
 import type { World } from '../sim/world';
 import type { Ctx, RunSummary, ScreenView } from './ctx';
 import { fmt, h, hex, reduced } from './dom';
@@ -33,13 +34,14 @@ const toTotal = (level: number, xp: number): number => { let t = xp; for (let l 
 const fromTotal = (t: number): { level: number; p: number; xp: number } => { let l = 1; while (l < MAX_LEVEL && t >= xpForNext(l)) { t -= xpForNext(l); l++; } return { level: l, xp: t, p: l >= MAX_LEVEL ? 1 : t / xpForNext(l) }; };
 export function summaryScreen(ctx: Ctx, r: RunSummary): ScreenView {
   const s = ctx.hooks.save(), end = Math.max(toTotal(r.levelAfter, r.levelAfter === s.level ? s.xp : 0), toTotal(r.levelBefore, 0)), start = Math.max(toTotal(r.levelBefore, 0), end - r.xp);
-  const mm = `${Math.floor(r.ticks / 3600)}:${String(Math.floor(r.ticks / 60) % 60).padStart(2, '0')}`;
+  const who = ctx.world().idx % 2, mm = `${Math.floor(r.ticks / 3600)}:${String(Math.floor(r.ticks / 60) % 60).padStart(2, '0')}`;
   const stats: [string, number, (n: number) => string][] = [['Enemies defeated', r.kills, fmt], ['Damage dealt', r.dmg, fmt], ['Experience', r.xp, fmt], ['Grains banked', r.grains, fmt]];
   const outs = stats.map(([l, v]) => h('b', { class: l === 'Grains banked' ? 'gold' : '' }, fmt(v))), lvn = h('b', null, ''), xpt = h('span', null, ''), bar = h('div', { class: 'xpb thick' }), gains = h('div', { class: 'gains' });
   const tiers = [1, 2, 3, 4, 5, 6].filter((t) => TIER_LEVEL[t] > r.levelBefore && TIER_LEVEL[t] <= r.levelAfter), n = r.levelAfter - r.levelBefore;
   const ups = SLOTS.map((sl) => bestUpgrade(s, sl)).filter((x) => x !== null).sort((a, b) => b.power - a.power).slice(0, 3);
   const counts = new Map<string, number>(); for (const b of r.blessings) counts.set(b, (counts.get(b) ?? 0) + 1);
   const el = h('section', { class: 'screen dim' }, h('div', { class: 'card wide sum' + (r.won ? ' won' : '') }, h('h1', null, r.won ? 'You flipped the hourglass' : `Buried on floor ${r.floor}`),
+    h('p', { class: 'tale' }, r.won ? WIN_LINES[who] : DEATH_LINES[who][s.runs % DEATH_LINES[who].length]),
     h('p', { class: 'desc' }, r.won ? `Loop ${r.loop + 1} is open: harder enemies, richer floors. Start it from the Stall.` : `You lasted ${mm}. Everything you found is banked.`),
     h('div', { class: 'cols' }, h('div', null, h('dl', { class: 'tally' }, stats.map(([l], i) => h('div', null, h('dt', null, l, l === 'Grains banked' ? h('span', { html: GRAIN }) : null), h('dd', null, outs[i])))),
       counts.size ? h('div', { class: 'blr' }, [...counts].map(([id, c]) => { const b = blessingById(id); return b ? h('span', { class: 'bl', style: `--c:${hex(b.color)}`, title: `${b.name}: ${b.desc}`, html: glyph(b.icon) + (c > 1 ? `<i>${c}</i>` : '') }) : null; })) : null),

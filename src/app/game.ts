@@ -186,8 +186,8 @@ export class Game {
         this.atTitle = false;
         if (this.world.s.mode !== 'hub') this.enterHub();
         this.audio.setScene('hub');
-        if (!this.save.seenIntro) { this.save.seenIntro = true; this.persist(); }
-        this.ui.show('shop'); // gear first, then the dive
+        const first = !this.save.seenIntro; if (first) { this.save.seenIntro = true; this.persist(); }
+        this.ui.show(first ? 'prologue' : 'shop'); // gear first, then the dive
       },
       save: () => this.save,
       commit: (s) => {

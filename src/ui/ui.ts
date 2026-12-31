@@ -3,7 +3,7 @@ import type { World } from '../sim/world';
 import type { Ctx, NetStatus, RunSummary, Screen, ScreenView, UIHooks } from './ctx';
 import { h } from './dom';
 import { dying, Hud, type HudInfo } from './hud';
-import { codexScreen, helpScreen, netScreen, pauseScreen, settingsScreen, titleScreen, unsupportedScreen } from './menus';
+import { codexScreen, helpScreen, netScreen, pauseScreen, prologueScreen, settingsScreen, titleScreen, unsupportedScreen } from './menus';
 import { type Dir, moveFocus, PadNav } from './nav';
 import { rewardScreen, summaryScreen } from './run';
 import { forgeScreen, shopScreen } from './shop';
@@ -34,13 +34,13 @@ export class UI {
   show(s: Screen, data?: unknown): void { this.stack = []; this.open(s, data, false); }
   private open(s: Screen, data: unknown, push: boolean): void {
     // the stall and forge are siblings: switching between them does not nest
-    if (push && this.screen !== 'none' && !(this.screen === 'shop' || this.screen === 'forge' || this.screen === 'summary' || s === 'title')) this.stack.push({ s: this.screen, d: this.data });
+    if (push && this.screen !== 'none' && !(this.screen === 'shop' || this.screen === 'forge' || this.screen === 'summary' || this.screen === 'prologue' || s === 'title')) this.stack.push({ s: this.screen, d: this.data });
     if (s === 'title') this.stack = [];
     this.view?.dispose?.(); this.view = null; this.screen = s; this.data = data; this.nav.reset(); this.layer.replaceChildren();
     if (s === 'none') { (document.activeElement as HTMLElement | null)?.blur?.(); return; }
     const c = this.ctx;
     const v = s === 'title' ? titleScreen(c) : s === 'shop' ? shopScreen(c, data as never) : s === 'forge' ? forgeScreen(c) : s === 'reward' ? rewardScreen(c) : s === 'summary' ? summaryScreen(c, data as RunSummary)
-      : s === 'pause' ? pauseScreen(c) : s === 'settings' ? settingsScreen(c) : s === 'net' ? netScreen(c) : s === 'codex' ? codexScreen(c) : s === 'help' ? helpScreen(c) : unsupportedScreen();
+      : s === 'prologue' ? prologueScreen(c) : s === 'pause' ? pauseScreen(c) : s === 'settings' ? settingsScreen(c) : s === 'net' ? netScreen(c) : s === 'codex' ? codexScreen(c) : s === 'help' ? helpScreen(c) : unsupportedScreen();
     this.view = v; this.layer.append(v.el); this.focusFirst(); if (s !== 'title') this.hooks.sfx('open');
   }
   private focusFirst(): void { const v = this.view; if (!v) return; const f = v.focus; ((f && v.el.querySelector<HTMLElement>(`[data-k="${f}"]`)) || v.el.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true }); }

@@ -2,6 +2,7 @@ import type { SaveData, Settings } from '../core/types';
 import { trackpadOn } from './controls';
 import { TIER_NAMES, TIER_ROMAN } from '../data/items';
 import { newSave, nextUnlock } from '../data/progression';
+import { CODEX_BOSSES, CODEX_STORY, BOSS_STORY, PROLOGUE } from '../data/story';
 import type { Ctx, NetStatus, ScreenView } from './ctx';
 import { Diff, fmt, h } from './dom';
 import { logoSvg, sandLogo } from './logo';
@@ -16,6 +17,10 @@ export function titleScreen(ctx: Ctx): ScreenView {
   let fx: { stop(): void } | null = null;
   requestAnimationFrame(() => { const v = logo.querySelector('svg')!; if (el.isConnected) fx = sandLogo(cv, () => v.getBoundingClientRect()); });
   return { el, focus: 'play', dispose: () => fx?.stop() };
+}
+export function prologueScreen(ctx: Ctx): ScreenView {
+  const on = (): void => { ctx.hooks.sfx('click'); ctx.go('shop'); };
+  return { el: h('section', { class: 'screen dim' }, h('div', { class: 'card wide' }, h('h1', null, 'The last second'), PROLOGUE.map((t) => h('p', { class: 'tale' }, t)), h('div', { class: 'rowb mid' }, h('button', { class: 'btn prime big', 'data-k': 'on', onclick: on }, 'Go to the Stall')))), focus: 'on', back: on };
 }
 export function pauseScreen(ctx: Ctx): ScreenView {
   const inRun = ctx.world().w?.s.mode === 'run'; let sure = false;
@@ -71,8 +76,9 @@ const CODEX: [string, [string, string][]][] = [
 let codexTab = 0;
 export function codexScreen(ctx: Ctx): ScreenView {
   const body = h('div', { class: 'entries' }), tabs = h('nav', { class: 'tabs' });
-  const draw = (): void => { body.replaceChildren(...CODEX[codexTab][1].map(([t, d]) => h('div', null, h('h3', null, t), h('p', null, d)))); tabs.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === codexTab)); };
-  tabs.append(...CODEX.map(([t], i) => h('button', { class: 'tab', 'data-k': 'ct' + i, onclick: () => { codexTab = i; ctx.hooks.sfx('click'); draw(); } }, t))); draw();
+  const best = ctx.hooks.save(), pages: typeof CODEX = [...CODEX, ['Story', [...CODEX_STORY, ...CODEX_BOSSES.map(([id, name, f]): [string, string] => (best.bestFloor > f || (f === 9 && best.wins > 0) ? [name, BOSS_STORY[id].codex] : [`Floor ${f}`, 'Defeat what waits there to read this page.']))]]];
+  const draw = (): void => { body.replaceChildren(...pages[codexTab][1].map(([t, d]) => h('div', null, h('h3', null, t), h('p', null, d)))); tabs.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === codexTab)); };
+  tabs.append(...pages.map(([t], i) => h('button', { class: 'tab', 'data-k': 'ct' + i, onclick: () => { codexTab = i; ctx.hooks.sfx('click'); draw(); } }, t))); draw();
   return { el: frame(ctx, 'Codex', 'wide', tabs, body), focus: 'ct' + codexTab, back: () => ctx.prev() };
 }
 export function unsupportedScreen(): ScreenView {

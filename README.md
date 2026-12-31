@@ -6,7 +6,7 @@ A 2D action roguelike inside a broken hourglass, where the sand is time. Buy gea
 
 ## Story
 
-*Spoilers for all three bosses.*
+*Spoilers for all three bosses.* The game tells a shorter version as you play, and the Codex keeps it once you have earned it.
 
 The great hourglass kept time for a whole city. A clockmaker built it, and he could not stand to see the last grain fall. So one night, with a single grain left, he reached in to stop it. The glass cracked, the city slid inside, and the grain never landed.
 

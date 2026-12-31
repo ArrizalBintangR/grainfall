@@ -2,7 +2,7 @@ import type { AudioEngine } from '../audio/audio';
 import type { SaveData } from '../core/types';
 import type { World } from '../sim/world';
 
-export type Screen = 'none' | 'title' | 'shop' | 'forge' | 'reward' | 'summary' | 'pause' | 'settings' | 'net' | 'codex' | 'help' | 'unsupported';
+export type Screen = 'none' | 'title' | 'shop' | 'forge' | 'reward' | 'summary' | 'pause' | 'settings' | 'net' | 'codex' | 'prologue' | 'help' | 'unsupported';
 export type Sfx = Parameters<AudioEngine['ui']>[0];
 export interface UIHooks {
   /** title → hub */

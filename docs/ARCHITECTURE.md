@@ -112,3 +112,6 @@ Characters are procedural skeletons (IK, Verlet cloth, springs), not frame anima
 - Check in `dev/view.html`: `?scene=player|tiers|enemies|bosses`, `&flat=1` for unlit colour, `&sil=1` for solid black.
 
 `IBatch.path` takes `[x0,y0, c1x,c1y,c2x,c2y,x,y, ...]`. The batch flattens it into segments in a float texture and the fragment shader does the non-zero fill, edge AA and a rounded normal, so paths are lit like sprites.
+
+## Story text
+All in-game story text is in `src/data/story.ts`. It is UI only and never enters the simulation. `BossNarrator` reads boss state instead of events, so rewind and rollback cannot repeat a line.

@@ -6,6 +6,7 @@ import { blessingById } from '../data/blessings';
 import { ENEMIES } from '../data/enemies';
 import { itemById } from '../data/items';
 import { MAX_LEVEL, xpForNext } from '../data/progression';
+import { BossNarrator, FLOOR_LINES } from '../data/story';
 import type { World } from '../sim/world';
 import type { NetStatus } from './ctx';
 import { Diff, fmt, h, hex } from './dom';
@@ -32,7 +33,7 @@ const HK = 'grainfall.hints';
 export class Hud {
   readonly el: HTMLElement; private d = new Diff(); private q: Record<string, HTMLElement> = {}; private gauge: Record<string, SVGElement> = {};
   private grains = -1; private bless = ''; private kit = ''; private info: unknown = null; private cardT = 0; private last = 0; private map: HTMLCanvasElement; private mc: CanvasRenderingContext2D; private fog = new Uint8Array(NAV_W * NAV_H); private frame = 0; private hpLag = 1; private img: ImageData;
-  private seen: Set<string>; private hint: Hint | null = null; private hintT = 0; private hintGap = 0; private touch = isTouch(); private pl = ''; private stuck = 0;
+  private seen: Set<string>; private hint: Hint | null = null; private hintT = 0; private hintGap = 0; private touch = isTouch(); private pl = ''; private stuck = 0; private tale = new BossNarrator(); private sayT = 0;
   constructor() {
     const q = this.q, e = (k: string, tag: 'div' | 'span' | 'b' = 'div', cls = k, ...c: (Node | string)[]): HTMLElement => (q[k] = h(tag, { class: cls }, ...c));
     const gauge = h('div', { class: 'gauge', html: GAUGE }); for (const k of ['st', 'sb', 'sj']) this.gauge[k] = gauge.querySelector('.' + k)!;
@@ -40,9 +41,9 @@ export class Hud {
     q.gauge = gauge;
     this.el = h('div', { class: 'hud hide' },
       h('div', { class: 'tl' }, gauge, h('div', { class: 'vit' }, h('div', { class: 'hpb', role: 'img', 'aria-label': 'Health' }, e('hpl', 'span'), e('hpf', 'span'), e('hpt', 'b')), h('div', { class: 'xpl' }, e('lv', 'b'), e('xpb', 'div', 'xpb')), h('div', { class: 'pips' }, e('dash', 'span'), e('flask', 'span')), e('bless'), e('partner', 'div', 'partner hide'))),
-      e('top', 'div', 'top', e('boss', 'div', 'boss hide', e('bn', 'b'), h('div', { class: 'bbar' }, e('bf', 'span'))), e('timer', 'div', 'timer hide')),
+      e('top', 'div', 'top', e('boss', 'div', 'boss hide', e('bn', 'b'), h('div', { class: 'bbar' }, e('bf', 'span'))), e('timer', 'div', 'timer hide'), h('div', { role: 'status', 'aria-live': 'polite' }, e('say', 'div', 'say hide'))),
       h('div', { class: 'tr' }, e('purse', 'div', 'purse', h('span', { html: GRAIN }), e('gn', 'b')), e('mapw', 'div', 'map hide', this.map, e('fl', 'span', 'fl'))),
-      e('kit'), e('card', 'div', 'fcard hide', e('cn', 'span'), e('ct', 'b')), e('low', 'div', 'low'),
+      e('kit'), e('card', 'div', 'fcard hide', e('cn', 'span'), e('ct', 'b'), e('cl', 'div', 'cl')), e('low', 'div', 'low'),
       e('chance', 'div', 'chance hide', h('b', null, this.touch ? 'Hold rewind' : 'Hold R'), h('span', null, 'Undo your death')),
       e('hint', 'div', 'hintb hide'), e('prompt', 'div', 'prompt hide'), e('dbg', 'div', 'dbg hide'));
     let s: string[] = []; try { s = JSON.parse(localStorage.getItem(HK) ?? '[]'); } catch { /* ignore */ } this.seen = new Set(Array.isArray(s) ? s : []);
@@ -71,12 +72,14 @@ export class Hud {
     if (kk !== this.kit) { this.kit = kk; q.kit.replaceChildren(...[[wid, 'Left mouse'], [tid, 'Right mouse']].map(([id, k0]) => [id, keyLabel(k0)]).map(([id, key]) => { const it = itemById(id); return h('div', { class: 'ks' + (it ? '' : ' none'), style: `--c:${hex(it?.color ?? 0x665c70)}` }, h('span', { class: 'ic', html: it ? itemIcon(it.icon) : '' }), h('span', { class: 'cd' }), h('small', null, key)); })); }
     [[wid, p.atkCd], [tid, p.toolCd]].forEach(([id, cd], i) => { const sp = itemById(id as string)?.weapon, full = sp ? sp.cooldown / st.fireRate : 1; d.css(q.kit.children[i] as HTMLElement, '--cd', full < 25 ? '0%' : Math.min(100, Math.max(0, ((cd as number) / full) * 100)).toFixed(0) + '%'); });
     // floor card
-    if (s.info !== this.info) { const first = this.info === null; this.info = s.info; this.fog.fill(0); this.hpLag = k; if (run) { d.text(q.cn, s.loop ? `Floor ${s.floor} of ${FLOORS}, loop ${s.loop}` : `Floor ${s.floor} of ${FLOORS}`); d.text(q.ct, s.info.name); this.cardT = 3400; } else if (first) this.cardT = 0; }
+    if (s.info !== this.info) { const first = this.info === null; this.info = s.info; this.fog.fill(0); this.hpLag = k; if (run) { d.text(q.cn, s.loop ? `Floor ${s.floor} of ${FLOORS}, loop ${s.loop}` : `Floor ${s.floor} of ${FLOORS}`); d.text(q.ct, s.info.name); d.text(q.cl, FLOOR_LINES[s.floor] ?? ''); this.cardT = 4400; } else if (first) this.cardT = 0; }
     this.cardT = Math.max(0, this.cardT - dt); d.cls(q.card, 'hide', this.cardT <= 0 || !run || s.phase !== 'play' || p.hp <= 0); d.cls(q.card, 'out', this.cardT < 600);
     // sandfall
     const left = SANDFALL_TICKS - s.floorTick, sec = Math.max(0, Math.ceil(left / 60)); const boss = run ? s.enemies.find((e) => e.boss && e.hp > 0 && (e.alert > 0.1 || e.hp < e.maxHp)) : undefined;
     d.cls(q.timer, 'hide', !run || s.phase !== 'play'); d.text(q.timer, left > 0 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : 'The sand is falling. Find the exit'); d.cls(q.timer, 'warn', sec <= 30 && left > 0); d.cls(q.timer, 'fall', left <= 0);
     d.cls(q.boss, 'hide', !boss); if (boss) { d.text(q.bn, ENEMIES[boss.type]?.name ?? 'Boss'); d.css(q.bf, '--p', ((boss.hp / boss.maxHp) * 100).toFixed(1) + '%'); }
+    // boss story lines, long enough to read while fighting
+    const line = run ? this.tale.next(s) : null; if (line) { d.text(q.say, line); this.sayT = 2400 + line.length * 50; this.cardT = Math.min(this.cardT, 500); } this.sayT = run ? Math.max(0, this.sayT - dt) : 0; d.cls(q.say, 'hide', this.sayT <= 0); d.cls(q.say, 'out', this.sayT < 500);
     // map
     d.cls(q.mapw, 'hide', !run); if (run) { d.text(q.fl, `Floor ${s.floor}`); if (this.frame % 12 === 0) this.drawMap(w, p); }
     // co-op partner

@@ -2,6 +2,7 @@ import type { ItemDef, Loadout, OwnedItem, PlayerStats, SaveData, Slot } from '.
 import { MATS } from '../core/materials';
 import { FAMILIES, familyOf, itemById, ITEMS, SLOTS, TIER_COLORS, TIER_LEVEL, TIER_NAMES, TIER_ROMAN } from '../data/items';
 import { computeStats, dpsOf, forgeCost, itemPower, MAX_FORGE, MAX_LEVEL, nextUnlock, powerOf, weaponDamageMul, xpForNext } from '../data/progression';
+import { tailorLine } from '../data/story';
 import type { Ctx, ScreenView } from './ctx';
 import { fmt, h, hex, num } from './dom';
 import { glyph, GRAIN, itemIcon } from './icons';
@@ -133,7 +134,7 @@ export function shopScreen(ctx: Ctx, data?: { slot?: Slot }): ScreenView {
             h('span', { class: 'tag' }, eq ? 'Equipped' : o !== undefined ? 'Owned' : lock ? h('span', { class: 'lk', html: glyph('lock', 3) + `Level ${it.reqLevel}` }) : price(it.price)),
             o ? h('span', { class: 'plus' }, `+${o}`) : null); })]));
     const dive = h('div', { class: 'foot' },
-      h('p', { class: 'hint' }, 'Arrow keys to browse, Enter to buy or equip, Esc to leave'),
+      h('p', { class: 'hint' }, h('i', null, tailorLine(s)), h('span', null, 'Arrow keys to browse, Enter to buy or equip, Esc to leave')),
       s.maxLoop > 0 ? h('div', { class: 'loop' }, h('button', { class: 'btn sq', 'data-k': 'lo-', 'aria-label': 'Easier loop', onclick: () => { loop = Math.max(0, loop - 1); render(); } }, '−'), h('span', null, loop ? `Loop ${loop}` : 'First glass'), h('button', { class: 'btn sq', 'data-k': 'lo+', 'aria-label': 'Harder loop', onclick: () => { loop = Math.min(s.maxLoop, loop + 1); render(); } }, '+')) : null,
       h('button', { class: 'btn prime', 'data-k': 'dive', onclick: () => { ctx.hooks.sfx('click'); ctx.hooks.startRun(Math.min(loop, s.maxLoop)); } }, 'Start the dive'));
     el.replaceChildren(headBar(ctx, s, 'The Stall', 'shop'),

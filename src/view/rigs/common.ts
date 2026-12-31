@@ -2,19 +2,11 @@ import type { IBatch, WorldState } from '../../core/types';
 import type { Grid } from '../../sim/grid';
 import type { Particles } from '../particles';
 import { damp, quadInOut } from '../ease';
-import { ik2, type IK2 } from '../ik';
 import { groundY, type Pen } from '../util';
 /** Everything a rig may read or draw with. dt/t in seconds (dt is ~0 during hitstop so poses freeze with the sim). */
 export interface Env {
   b: IBatch; pen: Pen; g: Grid; s: WorldState; dt: number; t: number; a: number; parts: Particles; wind: number; rewind: boolean;
   /** cosmetic light */ light(x: number, y: number, r: number, color: number, i: number, shadow?: boolean): void;
-}
-const J: IK2 = { jx: 0, jy: 0, ex: 0, ey: 0 };
-/** draws a two-bone limb from a to t; returns the reached end in `end` */
-export const end = { x: 0, y: 0, jx: 0, jy: 0 };
-export function limb(p: Pen, ax: number, ay: number, tx: number, ty: number, l1: number, l2: number, bend: number, r0: number, r1: number, r2: number, c1: number, c2: number, glow = 0, metal = 0): void {
-  ik2(ax, ay, tx, ty, l1, l2, bend, J); p.cap(J.jx, J.jy, r1, J.ex, J.ey, r2, c2, glow, metal); p.cap(ax, ay, r0, J.jx, J.jy, r1, c1, glow, metal);
-  end.x = J.ex; end.y = J.ey; end.jx = J.jx; end.jy = J.jy;
 }
 export interface Foot { x: number; y: number; lx: number; ly: number; planted: boolean; u: number; ang: number }
 const foot = (): Foot => ({ x: 0, y: 0, lx: 0, ly: 0, planted: false, u: 1, ang: 0 });

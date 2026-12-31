@@ -5,7 +5,9 @@ import type { AtlasEntry } from './atlas';
 export const INST_WORDS = 12;
 export const INST_BYTES = INST_WORDS * 4;
 const LAYERS = 41; // 0..10 in quarter steps
-export const T_SPRITE = 0, T_CAPSULE = 1, T_BOX = 2, T_TRI = 3, T_GLOW = 4, T_LINE = 5;
+export const T_SPRITE = 0, T_CAPSULE = 1, T_BOX = 2, T_TRI = 3, T_GLOW = 4, T_LINE = 5, T_PATH = 6;
+/** path outline texture: one RGBA32F texel per segment (x0,y0,x1,y1) */
+export const SEG_W = 1024;
 const EMPTY: SpriteOpts = {};
 
 class Stream {
@@ -31,12 +33,14 @@ const pack = (c: number, a: number): number => (((c >> 16) & 255) | (c & 0xff00)
 export class Batch implements IBatch {
   readonly main = new Stream();
   readonly add = new Stream();
+  /** flattened path outlines of this frame, 4 floats per segment */
+  segs = new Float32Array(SEG_W * 4 * 8); nSeg = 0;
   private sorted = new Uint32Array(0);
   private counts = new Uint32Array(LAYERS + 1);
   private missing = new Set<string>();
   constructor(private sprites: Map<string, AtlasEntry>) {}
   setSprites(m: Map<string, AtlasEntry>): void { this.sprites = m; }
-  clear(): void { this.main.n = 0; this.add.n = 0; }
+  clear(): void { this.main.n = 0; this.add.n = 0; this.nSeg = 0; }
 
   private put(type: number, a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, rot: number,
     color: number, alpha: number, flash: number, glow: number, metal: number, flat: number, layer: number): void {
@@ -66,6 +70,27 @@ export class Batch implements IBatch {
   tri(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, o: ShapeOpts): void {
     const a = o.alpha ?? 1; if (a <= 0.003) return;
     this.put(T_TRI, x1, y1, x2, y2, x3, y3, 0, 0, 0, o.color, a, o.flash ?? 0, o.glow ?? 0, o.metal ?? 0, o.flat ? 1 : 0, o.layer ?? 5);
+  }
+  path(k: ArrayLike<number>, o: ShapeOpts, n = k.length, round = 1): void {
+    const a = o.alpha ?? 1; if (a <= 0.003 || n < 8) return;
+    const first = this.nSeg; let S = this.segs, q = first * 4, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const sx = k[0]!, sy = k[1]!; let px = sx, py = sy, lx = px, ly = py;
+    const seg = (x: number, y: number): void => {
+      if (q + 4 > S.length) { const g = new Float32Array(S.length * 2); g.set(S); this.segs = S = g; }
+      S[q] = lx; S[q + 1] = ly; S[q + 2] = x; S[q + 3] = y; q += 4; lx = x; ly = y;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    };
+    for (let i = 2; i + 5 < n; i += 6) {
+      const ax = k[i]!, ay = k[i + 1]!, bx = k[i + 2]!, by = k[i + 3]!, ex = k[i + 4]!, ey = k[i + 5]!;
+      // subdivide by how far the curve strays from its chord: error stays under ~0.05 units
+      const dev = Math.max(Math.abs(px - 2 * ax + bx) + Math.abs(py - 2 * ay + by), Math.abs(ax - 2 * bx + ex) + Math.abs(ay - 2 * by + ey)), m = Math.min(12, Math.max(1, Math.ceil(Math.sqrt(dev * 11))));
+      for (let j = 1; j < m; j++) { const t = j / m, u = 1 - t, A = u * u * u, B = 3 * u * u * t, C = 3 * u * t * t, D = t * t * t; seg(A * px + B * ax + C * bx + D * ex, A * py + B * ay + C * by + D * ey); }
+      seg(ex, ey); px = ex; py = ey;
+    }
+    if (lx !== sx || ly !== sy) seg(sx, sy);
+    if (!(x1 - x0 < 1e4 && y1 - y0 < 1e4)) return; // NaN or runaway
+    this.nSeg = q / 4;
+    this.put(T_PATH, x0, y0, x1, y1, first, this.nSeg - first, round, 0, 0, o.color, a, o.flash ?? 0, o.glow ?? 0, o.metal ?? 0, o.flat ? 1 : 0, o.layer ?? 5);
   }
   private addPut(type: number, a: number, b: number, c: number, d: number, w: number, color: number, i: number): void {
     if (i <= 0.002) return;

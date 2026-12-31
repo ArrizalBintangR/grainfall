@@ -10,6 +10,7 @@ import { Grid } from '../src/sim/grid';
 import type { World } from '../src/sim/world';
 import { SPRITES } from '../src/view/sprites';
 import { View } from '../src/view/view';
+import { flatRenderer } from './flat';
 void Btn;
 const Q = new URLSearchParams(location.search), num = (k: string, d: number): number => (Q.has(k) ? +Q.get(k)! : d), scene = Q.get('scene') ?? 'player', V = num('n', 0);
 const mat = new Uint8Array(WORLD_W * WORLD_H).fill(M.DIRT), aux = new Uint8Array(WORLD_W * WORLD_H); const FLOOR = 400;
@@ -46,6 +47,8 @@ if (scene === 'player') {
   player(630, G, V, (p, t) => { p.state = t % 150 > 40 ? 'dead' : 'idle'; p.hp = 20; });
   player(664, G, V, (p, t) => { p.atkT = t % 26; if (p.atkT === 0) p.combo++; p.aim = 0; });
   player(268, G, V, (p, t) => { p.aim = Math.PI + Math.sin(t * 0.03) * 0.5; p.atkT = t % 30; if (p.atkT === 0) evs.push({ t: 'shoot', x: p.x, y: p.y, n: 3, ang: p.aim, who: p.idx, color: 0xff8a3c, shake: 0.05 }); }, 'horn' + Math.max(1, V));
+} else if (scene === 'tiers') { // armour line-up, second row = second diver
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 7; i++) { const p = player(290 + i * 30, j ? 340 : G, i, (q) => { q.aim = 0.15; }, ['blade', 'bolt', 'lens', 'horn', 'drill', 'pyre', 'void'][i] + Math.max(1, i)); p.idx = j; } rect(200, 349, 300, 3, M.STONE);
 } else if (scene === 'weapons') {
   ['blade', 'bolt', 'lens', 'horn', 'drill', 'bomb', 'pyre', 'tide', 'void'].forEach((f, j) => { for (let i = 0; i < 6; i++) { const w = f + (i + 1); player(300 + i * 44 + (j % 3) * 270 * 0, 0, i + 1, (p) => { p.aim = 0; }, w).y = 0; const p = s.players[s.players.length - 1]; p.x = p.px = 290 + i * 42 + (j >= 5 ? 260 : 0); p.y = p.py = 236 + (j % 5) * 36; } });
   for (let j = 0; j < 5; j++) for (let x = 200; x < 830; x++) grid.set(x, 245 + j * 36, M.PLANK);
@@ -76,7 +79,7 @@ if (scene === 'real') {
   (window as unknown as Record<string, unknown>).__world = w; (window as unknown as Record<string, unknown>).__adv = (n: number) => { for (let i = 0; i < n; i++) { rr.end = i === n - 1 ? end : () => {}; if (Q.has('god') && w.s.players[0].hp < 60) w.s.players[0].hp = 60; if (Q.has('hunt') && w.s.tick % 240 === 20) { const e = w.s.enemies.filter((q) => (Q.get('hunt') ? q.type === Q.get('hunt') : true))[Math.floor(w.s.tick / 240) % Math.max(1, w.s.enemies.length)] ?? w.s.enemies[0], p = w.s.players[0]; if (e) for (let q = 0; q < 200; q++) { const X = e.x + (q % 2 ? 1 : -1) * (26 + (q >> 1) % 40), Y = e.y - (q >> 3); let ok = true; for (let yy = -9; yy <= 9 && ok; yy += 3) for (let xx = -4; xx <= 4; xx += 4) { const m2 = w.grid.get(X + xx | 0, Y + yy | 0); if (m2 !== M.AIR) ok = false; } if (ok) { p.x = p.px = X; p.y = p.py = Y; p.vx = p.vy = 0; break; } } } const inp = Q.has('rw') && w.s.tick % 260 > 200 ? { b: Btn.REWIND, a: 0, c: 0 } : bot.next(w); w.step([inp]); const h = i % 23 === 0 ? w.hash() : 0; if (w.events.length) v.onEvents(w.events, w, 0); const t0 = performance.now(); v.render(w, 0.5, 1000 / 60, 0, set); const d = performance.now() - t0; if (i < n - 1) { m = m * 0.97 + d * 0.03; worst = Math.max(worst, d); } if (h && h !== w.hash()) console.error('VIEW MUTATED WORLD', w.s.tick); } document.getElementById('s')!.textContent = `f${w.s.floor} t${w.s.tick} hp${w.s.players[0].hp | 0} ${w.s.players[0].state} foes${w.s.enemies.length} ${w.s.phase} worst ${worst.toFixed(1)}ms`; return m; };
   await new Promise(() => {});
 }
-const canvas = document.getElementById('game') as HTMLCanvasElement, r = createRenderer(canvas, SPRITES); r.setQuality(num('q', 2) as 0 | 1 | 2); r.resize(innerWidth, innerHeight, 1);
+const canvas = document.getElementById('game') as HTMLCanvasElement, r = Q.has('flat') || Q.has('sil') ? flatRenderer(canvas, SPRITES, Q.has('sil')) : createRenderer(canvas, SPRITES); r.setQuality(num('q', 2) as 0 | 1 | 2); r.resize(innerWidth, innerHeight, 1);
 const view = new View(r), world = { s, grid, events: evs } as unknown as World, settings = { master: 1, music: 1, sfx: 1, shake: Q.has('shake') ? 1 : 0, quality: 2 as const, crt: false, flashes: Q.has('shake'), showDebug: Q.has('debug') };
 view.reset(world, 0); if (Q.has('x')) { const up = view.camera.update.bind(view.camera); view.camera.update = (...a) => { up(...a); const v = view.cam; v.x = num('x', 512); v.y = num('y', 350); v.zoom = num('z', 1); v.rot = 0; return v; }; }
 const gpuEnd = r.end.bind(r); const inner = r.light.bind(r); const dim = num('li', s.players.length > 3 ? 0.22 : 1); r.light = (l) => inner({ ...l, i: l.i * dim }); if (Q.has('bright')) { const beg = r.begin.bind(r); r.begin = (c) => { beg(c); for (let i = 0; i < 9; i++) inner({ x: c.x - 160 + i * 40, y: c.y - 55, r: 160, color: 0xfff0e0, i: 0.5, shadow: false }); }; }

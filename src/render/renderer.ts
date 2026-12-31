@@ -3,7 +3,7 @@ import type { BiomeId, CameraView, IRenderer, LevelInfo, Light, PostParams } fro
 import type { Grid } from '../sim/grid';
 import { buildAtlas, type SpriteDef } from './atlas';
 import { BACKWALL_LAYER, BAKE_FS, BAKE_NRM_FS, LAYER_COUNT, LAYER_OF, TILE_UNITS, bakeId } from './bake.glsl';
-import { Batch, INST_BYTES, INST_WORDS } from './batch';
+import { Batch, INST_BYTES, INST_WORDS, SEG_W } from './batch';
 import { Prog, freeTarget, makeTarget, makeTex, renderable, type Fmt, type GL, type Target } from './gl';
 import { makeNoise, NOISE_SIZE } from './noise';
 import { parallaxFS } from './parallax.glsl';
@@ -48,7 +48,7 @@ class Renderer implements IRenderer {
   private gridTex!: WebGLTexture; private noise!: WebGLTexture; private mc!: WebGLTexture; private mn!: WebGLTexture;
   private atlas!: { a: WebGLTexture; n: WebGLTexture; g: WebGLTexture };
   private vaoEmpty!: WebGLVertexArrayObject; private vaoInst!: WebGLVertexArrayObject; private vaoLight!: WebGLVertexArrayObject;
-  private bufInst!: WebGLBuffer; private bufLight!: WebGLBuffer; private instCap = 0;
+  private bufInst!: WebGLBuffer; private bufLight!: WebGLBuffer; private instCap = 0; private segTex: WebGLTexture | null = null; private segRows = 0;
   private tFH!: Target; private tFV!: Target;
   private tPar: Target | null = null; private tG: Target | null = null; private tHdr: Target | null = null; private tShadow: Target | null = null;
   private tTrail: Target[] = []; private trailLive = false;
@@ -78,7 +78,7 @@ class Renderer implements IRenderer {
   // ───────────── setup ─────────────
   private init(): void {
     const gl = this.gl;
-    this.tPar = this.tG = this.tHdr = this.tShadow = null; this.tTrail = []; this.ind = []; this.bloom = []; this.bw = this.bh = 0; this.instCap = 0;
+    this.tPar = this.tG = this.tHdr = this.tShadow = null; this.tTrail = []; this.ind = []; this.bloom = []; this.bw = this.bh = 0; this.instCap = 0; this.segTex = null; this.segRows = 0;
     this.lastGrid = null; this.seen.fill(-1); this.trailLive = false;
     this.U8 = { i: gl.RGBA8, f: gl.RGBA, t: gl.UNSIGNED_BYTE };
     const f16: Fmt = { i: gl.RGBA16F, f: gl.RGBA, t: gl.HALF_FLOAT };
@@ -264,8 +264,8 @@ class Renderer implements IRenderer {
     const nMain = this.batch.main.n, nAdd = this.batch.add.n;
     if (nMain + nAdd > 0) this.uploadInstances(nMain, nAdd);
     if (nMain > 0) {
-      this.pointInst(0);
-      view(this.p.inst.use()).f('uPx', pu).tex('uAA', 0, this.atlas.a).tex('uAN', 1, this.atlas.n).tex('uAG', 2, this.atlas.g);
+      this.pointInst(0); const segs = this.uploadSegs(); // before the other bindings: growing it touches unit 0
+      view(this.p.inst.use()).f('uPx', pu).tex('uAA', 0, this.atlas.a).tex('uAN', 1, this.atlas.n).tex('uAG', 2, this.atlas.g).tex('uSeg', 3, segs);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nMain); st.draws++;
       gl.bindVertexArray(this.vaoEmpty);
     }
@@ -374,6 +374,13 @@ class Renderer implements IRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, this.instCap * INST_BYTES, gl.DYNAMIC_DRAW); // orphan
     if (nMain) gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.batch.sortMain(), 0, nMain * INST_WORDS);
     if (nAdd) gl.bufferSubData(gl.ARRAY_BUFFER, nMain * INST_BYTES, this.batch.add.u, 0, nAdd * INST_WORDS);
+  }
+  /** path outlines of this frame → float texture read with texelFetch (no filtering, so no extension needed) */
+  private uploadSegs(): WebGLTexture {
+    const gl = this.gl, B = this.batch, rows = Math.max(1, Math.ceil(B.nSeg / SEG_W)), F = { i: gl.RGBA32F, f: gl.RGBA, t: gl.FLOAT };
+    if (!this.segTex || rows > this.segRows) { if (this.segTex) gl.deleteTexture(this.segTex); this.segRows = Math.max(8, rows * 2); this.segTex = makeTex(gl, SEG_W, this.segRows, F, gl.NEAREST, gl.CLAMP_TO_EDGE); }
+    if (B.nSeg) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.segTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SEG_W, rows, F.f, F.t, B.segs.subarray(0, rows * SEG_W * 4)); }
+    return this.segTex;
   }
   private pointInst(first: number): void {
     const gl = this.gl, o = first * INST_BYTES;

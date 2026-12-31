@@ -35,16 +35,7 @@ export function ray(g: GridLike, x: number, y: number, dx: number, dy: number, m
   return -1;
 }
 
-/** Local→world body transform: squash (about pivot), lean, facing. */
-export class Xf {
-  x = 0; y = 0; c = 1; s = 0; sx = 1; sy = 1; f = 1; rot = 0;
-  set(x: number, y: number, rot: number, sx: number, sy: number, f: number): this {
-    this.x = x; this.y = y; this.rot = rot; this.c = Math.cos(rot); this.s = Math.sin(rot); this.sx = sx; this.sy = sy; this.f = f; return this;
-  }
-  X(lx: number, ly: number): number { return this.x + (lx * this.f * this.sx) * this.c - ly * this.sy * this.s; }
-  Y(lx: number, ly: number): number { return this.y + (lx * this.f * this.sx) * this.s + ly * this.sy * this.c; }
-}
-/** Tints everything a rig draws: hit flash, status colours, ghost mode. Rigs draw through this instead of the raw batch. */
+/** Tints everything a rig draws: hit flash, status colours, ghost mode. Rigs draw through this instead of the raw batch, and it offers paths (bezier.ts) and prop sprites only: no circles, boxes or capsules for figures. */
 export class Pen {
   b!: IBatch; flash = 0; tint = 0xffffff; tintK = 0; alpha = 1; layer = 5; add = 0; ghost = 0;
   begin(b: IBatch, layer: number): this { this.b = b; this.layer = layer; this.flash = 0; this.tintK = 0; this.alpha = 1; this.add = 0; this.ghost = 0; return this; }
@@ -52,27 +43,11 @@ export class Pen {
     if (this.ghost) return { color: mix(c, this.ghost, 0.85), alpha: this.alpha, glow: 0.55 + glow * 0.4, layer: this.layer + lay, flat: true };
     return { color: this.tintK ? mix(c, this.tint, this.tintK) : c, alpha: this.alpha, flash: this.flash, glow: glow + this.add, metal, flat, layer: this.layer + lay };
   }
-  cap(x1: number, y1: number, r1: number, x2: number, y2: number, r2: number, c: number, glow = 0, metal = 0, lay = 0): void { this.b.capsule(x1, y1, r1, x2, y2, r2, this.o(c, glow, metal, false, lay)); }
-  dot(x: number, y: number, r: number, c: number, glow = 0, metal = 0, lay = 0): void { this.b.circle(x, y, r, this.o(c, glow, metal, false, lay)); }
-  disc(x: number, y: number, r: number, c: number, glow = 0, lay = 0): void { this.b.circle(x, y, r, this.o(c, glow, 0, true, lay)); }
-  box(x: number, y: number, w: number, h: number, rot: number, round: number, c: number, glow = 0, metal = 0, lay = 0): void { this.b.box(x, y, w, h, rot, round, this.o(c, glow, metal, false, lay)); }
-  tri(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, c: number, glow = 0, lay = 0): void { this.b.tri(x1, y1, x2, y2, x3, y3, this.o(c, glow, 0, false, lay)); }
-  quad(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, x4: number, y4: number, c: number, glow = 0, lay = 0): void {
-    this.tri(x1, y1, x2, y2, x3, y3, c, glow, lay); this.tri(x1, y1, x3, y3, x4, y4, c, glow, lay);
-  }
+  /** filled closed cubic path (see bezier.ts); n numbers of k are used */
+  path(k: ArrayLike<number>, n: number, c: number, glow = 0, metal = 0, round = 1, lay = 0): void { this.b.path(k, this.o(c, glow, metal, false, lay), n, round); }
   sprite(id: string, x: number, y: number, rot = 0, sx = 1, sy = 1, tint = 0xffffff, glow = 1, lay = 0): void {
     if (this.ghost) tint = mix(tint, this.ghost, 0.85); else if (this.tintK) tint = mix(tint, this.tint, this.tintK);
     this.b.sprite(id, x, y, { rot, sx, sy, tint, glow: this.ghost ? 0.8 : glow + this.add, flash: this.flash, alpha: this.alpha, layer: this.layer + lay });
   }
   glow(x: number, y: number, r: number, c: number, i: number): void { this.b.glow(x, y, r, this.ghost ? this.ghost : c, i * this.alpha); }
-}
-/** draw cloth strip shaded by fold direction */
-export function drawCloth(p: Pen, v: { x: Float32Array; y: Float32Array }, cols: number, rows: number, color: number, hem: number, lay = 0): void {
-  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) {
-    const a = r * cols + c, b = a + 1, d = a + cols, e = d + 1;
-    const w = Math.hypot(v.x[b] - v.x[a], v.y[b] - v.y[a]) + Math.hypot(v.x[e] - v.x[d], v.y[e] - v.y[d]);
-    const k = 0.72 + Math.min(0.4, w * 0.045) + (c % 2 ? -0.09 : 0.05);
-    const col = r === rows - 2 ? hem : shade(color, k);
-    p.quad(v.x[a], v.y[a], v.x[b], v.y[b], v.x[e], v.y[e], v.x[d], v.y[d], col, 0, lay);
-  }
 }

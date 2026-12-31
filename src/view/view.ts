@@ -12,6 +12,7 @@ import { Juice } from './juice';
 import { FLAME, PlayerRig } from './rigs/player';
 import { ELITE_COLOR, eliteAura, Generic, RIGS, WARN, type EnemyRig } from './rigs/enemies';
 import { ring } from './rigs/bosses';
+import { mass } from './bezier';
 import type { Env } from './rigs/common';
 import { drawDecor, drawEcho, drawPickup, drawProp, drawRope, PropFx } from './props';
 import { drawProj, ProjFx } from './projectiles';
@@ -83,12 +84,12 @@ export class View {
   private enemy(env: Env, e: EnemyEnt, x: number, y: number): void {
     const rig = this.keep(this.enemies, e.id, () => { const C = RIGS[e.type] ?? Generic; return new C(e.id * 1.37); }); if (e.elite) eliteAura(env, e, x, y);
     const save = env.dt; if (e.st.frozen > 0) env.dt = 0; rig.update(env, e, x, y); rig.draw(env, e, x, y); env.dt = save; const b = env.b;
-    if (e.st.frozen > 0) { const w = e.w * 0.72, h = e.h * 0.62; b.box(x, y, w * 2, h * 2, 0, 2.5, { color: 0xa8e4f4, alpha: 0.34, layer: 5.5, glow: 0.12 }); b.line(x - w * 0.6, y - h * 0.7, x - w * 0.1, y - h * 0.9, 0.8, 0xffffff, 0.8); }
+    if (e.st.frozen > 0) { const w = e.w * 0.72, h = e.h * 0.62; const pn = this.pen.begin(b, 5.5), z = Math.sin(e.id * 2.3) * 0.12; pn.alpha = 0.34; mass(pn, null, [x - w * 1.05, y + h, 1, x - w * (1.2 + z), y - h * 0.2, 0, x - w * 0.7, y - h * (0.95 - z), 1, x + w * 0.1, y - h * (1.15 + z), 1, x + w * 0.95, y - h * 0.75, 0, x + w * (1.15 - z), y + h * 0.3, 1, x + w * 0.95, y + h, 1, x, y + h * 1.04, 0], 0xa8e4f4, 0.12); b.line(x - w * 0.6, y - h * 0.7, x - w * 0.1, y - h * 0.9, 0.8, 0xffffff, 0.8); }
     if (e.st.shock > 0 && Math.random() < 0.3) b.glow(x, y, e.h, 0x8ad8ff, 0.5); if (e.state === 'stunned') for (let i = 0; i < 3; i++) { const q = env.t * 5 + i * 2.1; b.glow(x + Math.cos(q) * 6, y - e.h / 2 - 5 + Math.sin(q) * 1.6, 2.6, 0xffe080, 1); }
     const k = clamp01(e.hp / e.maxHp); if (!e.boss && k < 0.999 && k > 0) { const w = Math.max(12, e.w + 5), by = y - e.h / 2 - (e.elite ? 11 : 7), lx = x - w / 2; b.box(x, by, w + 1.6, 2.6, 0, 0.8, { color: 0x0c0812, layer: 9, flat: true, glow: 0 }); b.box(lx + w * rig.hpLag / 2, by, w * rig.hpLag, 1.3, 0, 0.3, { color: 0xfff0d0, layer: 9, flat: true, glow: 0.8 }); b.box(lx + w * k / 2, by, w * k, 1.3, 0, 0.3, { color: e.elite ? ELITE_COLOR[e.elite] : 0xe8483c, layer: 9, flat: true, glow: 1 }); }
     if (e.alert > 0.95 && e.stT < 26 && (e.state === 'chase' || e.state === 'move') && rig.age > 0.5 && rig.seen === 0) rig.seen = env.t; if (e.alert < 0.2) rig.seen = 0; if (rig.seen > 0 && env.t - rig.seen < 0.55 && !e.boss) { const u = (env.t - rig.seen) / 0.55, q = Math.min(1, u * 6), yy = y - e.h / 2 - 13 - 2 * Math.sin(Math.min(1, u * 3) * Math.PI); b.sprite('d!', x, yy, { sx: 1.7 * q, sy: 1.7 * q, tint: 0xffd040, layer: 9, glow: 1.2, alpha: u > 0.7 ? (1 - u) / 0.3 : 1 }); }
   }
-  /** the lantern head: warm shadow-casting lamp + soft cone where you aim */
+  /** the diver's lamp: warm shadow-casting lamp + soft cone where you aim */
   private lamp(env: Env, rig: PlayerRig, p: PlayerEnt, i: number, local: boolean): void {
     const alive = p.state !== 'dead', st = p.stats, tier = p.loadout.lamp ? itemById(p.loadout.lamp.id)?.tier ?? 1 : 0, col = i % 2 ? mix(FLAME[1], 0xffe0b0, 0.45) : mix(0xffb45a, 0xffe4b8, tier * 0.09), f = 1 + 0.035 * noise1(env.t * 11, i) + 0.02 * noise1(env.t * 27, i + 9) + (rig.low < 0.7 ? 0.12 * noise1(env.t * 14, 3) : 0), R = (st?.lampR ?? 90) * f, P = (st?.lampPow ?? 1) * f * (0.35 + 0.65 * rig.low); if (rig.low < 0.02) return; const { x, y } = rig.lamp;
     this.r.light({ x, y, r: R * 1.35, color: col, i: 1.15 * P, shadow: true, z: 16 }); if (alive) this.r.light({ x, y, r: R * 1.9, color: col, i: 0.6 * P, shadow: local, cone: 0.62, ang: rig.aim, z: 20 }); if (rig.weapon.glow > 0.3 && alive) this.r.light({ x: rig.muzzle.x, y: rig.muzzle.y, r: 34 + 40 * rig.weapon.glow, color: rig.weapon.accent, i: 0.5 * rig.weapon.glow, shadow: false });

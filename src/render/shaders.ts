@@ -162,12 +162,13 @@ uniform float uPx; out vec2 vW; out vec2 vT; flat out vec4 v0; flat out vec4 v1;
 void main(){ int k=int(a2.y+.5); vec2 q=vec2(gl_VertexID&1,(gl_VertexID>>1)&1)*2.-1.; vK=k; v0=a0; v1=a1; vC=aC; vP=aP; vR=vec2(cos(a2.x),sin(a2.x)); vT=vec2(0.); vec2 p;
   if(k==0){ vec2 l=q*a0.zw; p=a0.xy+vec2(vR.x*l.x-vR.y*l.y,vR.y*l.x+vR.x*l.y); vT=mix(a1.xy,a1.zw,q*.5+.5); }
   else if(k==2){ vec2 l=q*(a0.zw+uPx); p=a0.xy+vec2(vR.x*l.x-vR.y*l.y,vR.y*l.x+vR.x*l.y); }
+  else if(k==6){ p=mix(a0.xy-uPx,a0.zw+uPx,q*.5+.5); }
   else if(k==3){ vec2 lo=min(min(a0.xy,a0.zw),a1.xy)-uPx,hi=max(max(a0.xy,a0.zw),a1.xy)+uPx; p=mix(lo,hi,q*.5+.5); }
   else { float r=k==1?max(a1.x,a1.y)+uPx:k==4?a1.x:a1.x*2.5+uPx; vec2 d=a0.zw-a0.xy; float l=length(d); vec2 u=l>1e-4?d/l:vec2(1.,0.); vec2 n=vec2(-u.y,u.x); p=(q.x<0.?a0.xy-u*r:a0.zw+u*r)+n*q.y*r; }
   vW=p; gl_Position=vec4(toUv(p)*2.-1.,0.,1.); }`;
 
 export const INST_FS = (ems: number): string => HEAD + GRID + GOUT(ems) + /* glsl */`
-uniform float uPx; uniform sampler2D uAA,uAN,uAG;
+uniform float uPx; uniform sampler2D uAA,uAN,uAG; uniform highp sampler2D uSeg;
 in vec2 vW; in vec2 vT; flat in vec4 v0; flat in vec4 v1; flat in vec2 vR; flat in vec4 vC; flat in vec4 vP; flat in int vK;
 void main(){ vec3 col=vC.rgb; float a=vC.a; vec2 N=vec2(0.); float gloss=.18; vec3 E=vec3(0.); float glow=vP.y*2.; float d=0.;
   if(vK==0){ vec4 t=texture(uAA,vT); if(t.a<.01) discard; a*=t.a; col*=t.rgb/t.a; vec4 n=texture(uAN,vT); N=n.xy*2.-1.; N*=sign(v0.zw); N=vec2(vR.x*N.x-vR.y*N.y,vR.y*N.x+vR.x*N.y); gloss=n.z; E=texture(uAG,vT).rgb; E*=E*glow*2.; }
@@ -177,10 +178,16 @@ void main(){ vec3 col=vC.rgb; float a=vC.a; vec2 N=vec2(0.); float gloss=.18; ve
       vec2 o=p-b*h; float r=mix(r1,r2,h); float l=length(o); d=l-r; N=o/max(r,1e-3); }
     else if(vK==2){ vec2 l=vW-v0.xy; vec2 p=vec2(vR.x*l.x+vR.y*l.y,-vR.y*l.x+vR.x*l.y); float ro=min(v1.x,min(v0.z,v0.w)); vec2 q=abs(p)-v0.zw+ro; d=length(max(q,0.))+min(max(q.x,q.y),0.)-ro;
       vec2 gq=max(q.x,q.y)>0.?normalize(max(q,1e-4)):(q.x>q.y?vec2(1.,0.):vec2(0.,1.)); float bw=max(ro,min(v0.z,v0.w)*.55); float f=clamp(1.+d/bw,0.,1.); vec2 nl=gq*sign(p)*f*f*.85; N=vec2(vR.x*nl.x-vR.y*nl.y,vR.y*nl.x+vR.x*nl.y); }
+    else if(vK==6){ /* filled path: winding number for inside, nearest edge for AA, inverse-cube edge average for a rounded normal without creases */
+      int o=int(v1.x+.5),n=int(v1.y+.5),wn=0; float m=1e9,W=1e-6; vec2 S=vec2(0.);
+      for(int i=0;i<n;i++){ int j=o+i; vec4 s=texelFetch(uSeg,ivec2(j&1023,j>>10),0); vec2 e=s.zw-s.xy,q=vW-s.xy; float ee=dot(e,e),h=clamp(dot(q,e)/max(ee,1e-9),0.,1.); vec2 r=e*h-q; float d2=dot(r,r); m=min(m,d2);
+        float l=sqrt(d2)+.03,w=sqrt(ee)/(l*l*l); S+=r/l*w; W+=w;
+        bool up=s.y<=vW.y,un=s.w<=vW.y; if(up!=un){ float c=e.x*q.y-e.y*q.x; if(up){ if(c>0.) wn++; } else if(c<0.) wn--; } }
+      d=wn!=0?-sqrt(m):sqrt(m); N=S/W*(wn!=0?.86:-.86)*v1.z; }
     else { vec2 A=v0.xy,B=v0.zw,C=v1.xy; vec2 e0=B-A,e1=C-B,e2=A-C; float s=sign(e0.x*e2.y-e0.y*e2.x); vec2 p0=vW-A,p1=vW-B,p2=vW-C;
       float d0=s*(p0.x*e0.y-p0.y*e0.x)/max(length(e0),1e-4),d1=s*(p1.x*e1.y-p1.y*e1.x)/max(length(e1),1e-4),d2=s*(p2.x*e2.y-p2.y*e2.x)/max(length(e2),1e-4); d=-min(d0,min(d1,d2)); N=normalize((A+B+C)/3.-vW+vec2(1e-3))*-.22; }
     a*=clamp(.5-d/uPx,0.,1.); if(a<.004) discard; float mt=vP.z; gloss=mix(.18,.95,mt); if(vP.w>.5) N=vec2(0.);
-    col*=1.-.10*clamp(1.+d*.6,0.,1.)*(1.-vP.w); E=col*col*glow;
+    if(vK!=6) col*=1.-.10*clamp(1.+d*.6,0.,1.)*(1.-vP.w); E=col*col*glow;
   }
   float fl=vP.x; col=mix(col,vec3(1.),fl); E=mix(E,vec3(1.6),fl*fl);
   float l2=dot(N,N); if(l2>.92) N*=sqrt(.92/l2);

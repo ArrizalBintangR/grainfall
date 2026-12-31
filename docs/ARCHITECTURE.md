@@ -102,4 +102,13 @@ World handles the full run itself: reward phase offers → all players picked �
 Dark, warm-vs-cool. Lamp amber `#ffb45a` against deep blue-violet dark `#120e1c`; sand gold; teal for time magic `#59f0d8`; ichor magenta `#c2386e`.
 Silhouettes read first; light reveals normal-mapped detail. Biomes: *amber* (Amber Galleries: sandstone, wood, oil), *drowned* (Drowned Works: brick, metal, water, moss, ice), *kiln* (The Kiln: brick, metal, coal, lava, gunpowder).
 UI: engraved brass & parchment-on-ink, crisp, no emoji, no purple-gradient clichés; icons are inline SVG or canvas.
-Characters are procedural skeletons (capsules/boxes/sprites + IK), not frame animation.
+Characters are procedural skeletons (IK, Verlet cloth, springs), not frame animation.
+
+### Figure drawing rules (enforced by `tests/figures.test.ts`)
+- Anatomy and clothing are filled, closed cubic Bezier paths only, built with `src/view/bezier.ts` (`mass`, `taper`, `lock`, `arm`/`skin`, `ribbon`, `drape`, `eye`, `bead`). `Pen` has no circle, box, capsule or line. Held items may be sprites; additive glows and trails are effects.
+- Limbs are one tapered skin across both bones and start inside the torso. The whole figure must be one connected shape (cinder's orbiting rocks are the exception).
+- No mirrored halves: hair, folds, eyes and shoulders differ side to side.
+- No outline. Forms separate by value; where a line is needed it is a filled `taper`.
+- Check in `dev/view.html`: `?scene=player|tiers|enemies|bosses`, `&flat=1` for unlit colour, `&sil=1` for solid black.
+
+`IBatch.path` takes `[x0,y0, c1x,c1y,c2x,c2y,x,y, ...]`. The batch flattens it into segments in a float texture and the fragment shader does the non-zero fill, edge AA and a rounded normal, so paths are lit like sprites.

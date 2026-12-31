@@ -187,6 +187,8 @@ export interface IBatch {
   box(x: number, y: number, w: number, h: number, rot: number, round: number, o: ShapeOpts): void;
   /** filled triangle (cloth) with flat-ish normal */
   tri(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, o: ShapeOpts): void;
+  /** filled closed path of cubic Beziers: k = [x0,y0, c1x,c1y,c2x,c2y,x,y, …], n numbers used (default all). Non-zero winding; the last point joins the first. round 0..1 = how much volume the normal gets */
+  path(k: ArrayLike<number>, o: ShapeOpts, n?: number, round?: number): void;
   /** additive unlit glow drawn after lighting */
   glow(x: number, y: number, r: number, color: number, i: number): void;
   /** additive unlit line (beams, lightning, tracers) */

@@ -6,7 +6,7 @@ import { mixSeed, Rng } from '../core/rng';
 import { Btn, NO_INPUT, type GridSnap, type HistEntry, type IWorld, type LevelData, type Loadout, type PInput, type PlayerEnt, type RunConfig, type SimEvent, type Snapshot, type WorldState } from '../core/types';
 import { blessingById, rollOffers } from '../data/blessings';
 import { updateAIGlobal, updateEnemy } from './ai/index';
-import { explode, spawnEnemy, spawnProp } from './combat';
+import { explode, hurtPlayer, spawnEnemy, spawnProp } from './combat';
 import { spawnEcho, stepEchoes } from './echo';
 import { generateHub, generateLevel } from './gen/index';
 import { Grid } from './grid';
@@ -196,12 +196,21 @@ export class World implements IWorld {
     const g = this.grid, alive = s.players.filter((p) => p.hp > 0); if (!alive.length) return;
     if (t === 0) this.emit({ t: 'sandfall', x: alive[0].x, y: alive[0].y - 80, n: 1, shake: 0.5 });
     s.sandfall = t + 1;
+    if (t >= MOVE.timeUp && t % 60 === 0) { // out of time: waiting it out is not an option
+      const f = Math.min(0.3, 0.01 + (t - MOVE.timeUp) / 60 * 0.002);
+      for (const p of alive) hurtPlayer(this, p, { dmg: p.stats.maxHp * f, kx: 0, ky: 0, el: 'time', team: 2, proc: true });
+    }
     const n = Math.min(14, 2 + Math.floor(t / 420)), epoch = Math.floor(t / 100), wide = 1 + Math.min(4, Math.floor(t / 1200));
     for (let i = 0; i < n; i++) {
-      const p = alive[i % alive.length], span = i < alive.length * 2 ? 180 : 700, x = Math.floor(p.x + (hash01(s.seed, epoch, i) - 0.5) * span);
-      if (x < 4 || x > WORLD_W - 5) continue;
-      let y = Math.floor(p.y) - 6, k = 0; while (k < 240 && !g.solid(x, y)) { y--; k++; } // straight up to the ceiling
-      if (k < 14 || k >= 240) continue;
+      const p = alive[i % alive.length], near = i < alive.length * 2; let x = 0, y = 0, ok = false;
+      for (let a = 0; a < 4 && !ok; a++) { // choked columns move on: wider around the player, then along the way to the exit
+        const r = hash01(s.seed + a * 7919, epoch, i), f = a < 2 ? 0 : hash01(s.seed + a, i, epoch);
+        x = Math.floor(lerp(p.x, s.info.exit.x, f) + (r - 0.5) * (a >= 2 ? 160 : near && a === 0 ? 180 : 700)); y = Math.floor(lerp(p.y, s.info.exit.y, f)) - 6;
+        if (x < 4 || x > WORLD_W - 5 || g.solid(x, y)) continue;
+        let k = 0; while (k < 240 && !g.solid(x, y)) { y--; k++; } // straight up to the ceiling
+        ok = k >= 14 && k < 240;
+      }
+      if (!ok) continue;
       for (let q = -wide; q <= wide; q++) if (g.get(x + q, y + 1) === M.AIR && (q + s.tick) % 2 === 0) g.set(x + q, y + 1, M.SAND);
     }
   }

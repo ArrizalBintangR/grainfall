@@ -19,6 +19,7 @@ export const MOVE = {
   dashV: 5.5, dashT: 9, dashEnd: 0.42, dashInv: 12, dashJumpV: 3.4,
   swimAcc: 0.16, swimMax: 1.55, swimG: 0.05, swimLeap: 3.7, glideMax: 0.85,
   flaskT: 30, flaskHeal: 0.4, deathWindow: 90, deathChrono: 60, deathMin: 24,
+  /** ticks after the sandfall starts until time itself starts to hurt */ timeUp: 60 * 90,
 };
 const GRAVEL = 18; // units between footsteps
 

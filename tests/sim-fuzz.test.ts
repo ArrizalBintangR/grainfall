@@ -39,6 +39,13 @@ describe('fuzz', () => {
     for (let t = 0; t < 1500; t++) { const i = m(t); w.step([{ ...i, b: i.b | (t % 40 < 20 ? Btn.JUMP : 0), c: 0 }]); seen ||= w.events.some((e) => e.t === 'sandfall'); bur = Math.max(bur, w.s.players[0].buried ?? 0); w.s.players[0].hp = 100; }
     expect(seen).toBe(true); expect(w.s.sandfall).toBeGreaterThan(1400); expect(bur).toBeLessThan(300);
   }, 60000);
+  it('waiting forever is fatal, and the flood keeps growing', () => {
+    const w = new World({ seed: 12, mode: 'run', loop: 0, floor: 1, players: [{ loadout: { weapon: { id: 'blade1', up: 0 } }, level: 1, xp: 0 }] }), sand = (): number => { let n = 0; for (const m of w.grid.mat) if (m === 3) n++; return n; };
+    w.s.floorTick = 8999; const a = sand(); let t = 0, mid = 0;
+    while (w.s.phase === 'play' && t < 12000) { w.step([inp()]); t++; if (t === 5300) { mid = sand(); expect(w.s.players[0].hp).toBeGreaterThan(0); } }
+    console.log(`sand ${a} -> ${mid} -> ${sand()}, dead after ${t} ticks of sandfall`);
+    expect(mid).toBeGreaterThan(a + 5000); expect(sand()).toBeGreaterThan(mid); expect(w.s.phase).toBe('dead'); expect(t).toBeGreaterThan(5500);
+  }, 120000);
 });
 describe('timing', () => {
   it('reports step and snapshot cost', () => {

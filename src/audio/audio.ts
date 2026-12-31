@@ -77,7 +77,7 @@ export class AudioEngine {
     const floor = s?.floor ?? 1, id: SongId = this.scene !== 'run' ? this.scene : s?.info && s.info.biome !== 'hub' ? s.info.biome : BIOME_BY_FLOOR(floor), key = this.scene === 'run' ? (KEYS[floor] ?? 0) + ((s?.loop ?? 0) % 3) : 0;
     const k = `${id}:${key}`; if (k !== this.songKey) {
       const first = c.music.songId === null; this.songKey = k; const sting = this.scene === 'dead' || this.scene === 'win'; if (sting) c.music.stinger(this.scene as 'dead' | 'win');
-      c.music.play(id, key, this.scene === 'run' ? 1 + ((floor - 1) % 3) * 0.025 + Math.min(0.08, (s?.loop ?? 0) * 0.02) : 1, ((s?.seed ?? 7) ^ this.songSeed) >>> 0, sting ? 3 : first ? 0.12 : 0.55, sting ? 0.12 : 0.4);
+      c.music.play(id, key, this.scene === 'run' ? 1 + ((floor - 1) % 3) * 0.025 + Math.min(0.08, (s?.loop ?? 0) * 0.02) : 1, ((s?.seed ?? 7) ^ this.songSeed) >>> 0, sting ? 3 : first ? 0.6 : 0.55, sting ? 0.12 : 0.4);
     }
     c.music.update(this.intensity, boss); this.bossSeen ||= boss;
 

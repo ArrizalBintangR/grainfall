@@ -74,7 +74,7 @@ export class Sfx {
   loop(key: string, name: string, v: number, o: { x?: number; y?: number; rate?: number; keep?: number; lp?: number; tau?: number; pan?: number; raw?: boolean } = {}): void {
     const c = this.mix.ctx, t = c.currentTime; let L = this.loops.get(key); const sp = o.raw ? { g: 1, pan: o.pan ?? 0, lp: 20000 } : this.space(o.x, o.y); v *= sp.g;
     if (!L) {
-      if (v < 0.004) return; const b = this.bank.get(name); if (!b) return; const src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), nodes: AudioNode[] = [src, lp, g]; src.buffer = b; src.loop = true; lp.type = 'lowpass'; lp.Q.value = 0.3; src.connect(lp); lp.connect(g);
+      if (v < 0.004 || !this.bank.ready(name)) return; const b = this.bank.get(name); if (!b) return; const src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), nodes: AudioNode[] = [src, lp, g]; src.buffer = b; src.loop = true; lp.type = 'lowpass'; lp.Q.value = 0.3; src.connect(lp); lp.connect(g);
       let pan: StereoPannerNode | null = null, tail: AudioNode = g; if (typeof c.createStereoPanner === 'function') { pan = c.createStereoPanner(); g.connect(pan); tail = pan; nodes.push(pan); }
       tail.connect(this.mix.sfxIn); const s = gainNode(c, 0.35, this.mix.cave); tail.connect(s); nodes.push(s); src.start(t, Math.random() * b.duration * 0.9);
       L = { src, g, gs: new Smooth(g.gain, 0, 0.05), lp, fs: new Smooth(lp.frequency, Math.min(20000, sp.lp), 0.08), pan, ps: pan ? new Smooth(pan.pan, sp.pan, 0.1) : null, nodes, last: t, keep: 0.12, idle: 0 }; this.loops.set(key, L);

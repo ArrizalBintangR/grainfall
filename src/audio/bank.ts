@@ -166,6 +166,8 @@ export class Bank {
     if (!this.synth.has(name + ':' + v)) for (let i = 1; i < n; i++) if (this.synth.has(name + ':' + ((v + i) % n))) { v = (v + i) % n; break; } // any ready variant beats a hitch
     return this.synth.get(name + ':' + v, () => renderRecipe(name, v, this.ctx.sampleRate));
   }
+  /** false while the worker is still rendering it (loops simply start a few frames later) */
+  ready(name: string): boolean { return !this.synth.threaded || this.synth.has(name + ':0'); }
   /** without a worker: render pending sounds for up to budgetMs per frame */
   warm(budgetMs: number): void {
     if (this.synth.threaded || !this.queue.length) return; const t = performance.now();

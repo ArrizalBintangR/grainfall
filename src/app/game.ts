@@ -354,10 +354,22 @@ export class Game {
   }
   private render(alpha: number, dtMs: number): void {
     if (dtMs > 0) this.fps += (1000 / dtMs - this.fps) * 0.05;
+    this.autoQuality(dtMs);
     this.view.render(this.world, alpha, dtMs, this.local, this.save.settings);
     this.audio.update(this.world, this.local, dtMs);
     this.ui.updateHud(this.atTitle || this.summary ? null : this.world, this.local,
       { fps: this.fps, simMs: this.simMs, prompt: this.prompt(), net: this.netStatus(), debug: this.debug() });
+  }
+  private slowMs = 0;
+  /** 4 s below 40 fps in play → one graphics step down, never up (the player can raise it again in Settings) */
+  private autoQuality(dtMs: number): void {
+    if (document.hidden || this.loop.hold || this.ui.screen !== 'none') { this.slowMs = 0; return; }
+    this.slowMs = this.fps < 40 ? this.slowMs + dtMs : 0;
+    const q = this.save.settings.quality;
+    if (this.slowMs < 4000 || q === 0) return;
+    this.slowMs = 0; this.fps = 60;
+    this.save.settings.quality = (q - 1) as 0 | 1; this.r.setQuality(this.save.settings.quality); this.persist();
+    this.ui.toast(`Graphics lowered to ${q === 2 ? 'Medium' : 'Low'} to keep the game smooth.`, '#ffb45a');
   }
   private prompt(): string | null {
     if (this.ui.screen !== 'none' || this.world.s.phase !== 'play') return null;

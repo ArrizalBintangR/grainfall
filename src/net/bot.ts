@@ -1,7 +1,7 @@
 import { Btn, type PInput, type PlayerEnt, type WorldState } from '../core/types';
 import { NAV, NAV_H, NAV_W } from '../core/constants';
 import { datan2, TAU } from '../core/dmath';
-import { IS_SOLID, MATS } from '../core/materials';
+import { IS_SOLID, M, MATS } from '../core/materials';
 import type { Grid } from '../sim/grid';
 
 /** Simple autopilot: drives the fake peer of the rollback lab, takes over for a vanished partner,
@@ -34,14 +34,19 @@ export class Bot {
       const t = this.ahead(p, 3), dx = t.x - p.x, dy = t.y - p.y;
       if (dx < -3) b |= Btn.LEFT; else if (dx > 3) b |= Btn.RIGHT;
       if (dy > 10) b |= Btn.DOWN;
+      if (dy > 10 && this.stuck > 0) { // standing on the lip of the hole: feel for the edge, one side then the other
+        b &= ~(Btn.LEFT | Btn.RIGHT); b |= Math.floor(this.n / 45) % 2 ? Btn.LEFT : Btn.RIGHT;
+      }
       if (this.n % 20 === 0) {
         this.stuck = Math.abs(p.x - this.lastX) + Math.abs(p.y - this.lastY) < 5 ? this.stuck + 1 : 0;
         this.lastX = p.x; this.lastY = p.y;
         if (this.stuck >= 2) this.dig = 30;
       }
-      const climb = dy < -5 || this.stuck > 0;
+      const below = dy > 10; // way on is down: stay on the ground and drop, hopping would only carry us back over the hole
+      const climb = dy < -5 || (this.stuck > 0 && !below) || this.stuck > 4;
       // hold for height, release so that wall and air jumps get a fresh edge
       if (climb && this.n % 26 < 18) b |= Btn.JUMP | (dy < -5 ? Btn.UP : 0);
+      if (below && !climb && p.ground && this.onPlank(w.grid, p) && this.n % 12 < 2) b |= Btn.JUMP; // DOWN+JUMP drops through planks
       ang = datan2(dy, dx);
       if (this.dig > 0) { this.dig--; b |= Btn.ALT | (this.n % 4 < 2 ? Btn.ATTACK : 0); }
       if (this.stuck > 3 && this.n % 50 === 0) b |= Btn.DASH;
@@ -67,6 +72,11 @@ export class Bot {
       if (best) return best;
     }
     return s.info.exit;
+  }
+  private onPlank(g: Grid, p: PlayerEnt): boolean {
+    const y = p.y + p.h / 2 + 1;
+    for (let x = p.x - p.w / 2; x <= p.x + p.w / 2; x++) if (g.get(x, y) === M.PLANK) return true;
+    return false;
   }
   private threat(w: BotWorld, p: PlayerEnt): { x: number; y: number; d: number } | null {
     let best = null, bd = 150;

@@ -73,9 +73,11 @@ export function nextUnlock(level: number): { level: number; tier: number } | nul
   return null;
 }
 export const SAVE_VERSION = 1;
+/** enough for a first tool, armour or charm before the first dive */
+export const STARTING_GRAINS = 160;
 export function newSave(): SaveData {
   return {
-    v: SAVE_VERSION, grains: 0, level: 1, xp: 0, owned: { [STARTER_WEAPON]: 0, [STARTER_HOURGLASS]: 0 },
+    v: SAVE_VERSION, grains: STARTING_GRAINS, level: 1, xp: 0, owned: { [STARTER_WEAPON]: 0, [STARTER_HOURGLASS]: 0 },
     loadout: { weapon: { id: STARTER_WEAPON, up: 0 }, hourglass: { id: STARTER_HOURGLASS, up: 0 } },
     bestFloor: 0, loop: 0, maxLoop: 0, runs: 0, wins: 0, kills: 0,
     settings: { master: 0.8, music: 0.6, sfx: 0.8, shake: 1, quality: 2, crt: false, flashes: true, showDebug: false }, seenIntro: false,

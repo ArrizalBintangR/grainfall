@@ -56,7 +56,7 @@ export class UI {
   updateHud(world: World | null, localIdx: number, x: HudInfo): void {
     this.world = world; this.idx = localIdx; this.net = x.net;
     const s = this.screen, vis = s === 'none' || s === 'pause' || s === 'reward' || s === 'net', play = s === 'none' && !!world;
-    this.hud.update(world, localIdx, x, vis, this.hooks.save().settings.showDebug); this.root.classList.toggle('t', this.hasTouch);
+    const sv = this.hooks.save(); this.hud.update(world, localIdx, x, vis, sv.settings.showDebug, sv.grains); this.root.classList.toggle('t', this.hasTouch);
     if (this.hasTouch) { this.pad.show(play); if (play) this.pad.update(world!.s.players[localIdx], !!x.prompt, dying(world, localIdx)); }
     this.view?.update?.(world, localIdx, x.net);
   }

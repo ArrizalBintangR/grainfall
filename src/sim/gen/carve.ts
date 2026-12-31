@@ -15,15 +15,16 @@ export const smooth = (t: number): number => { t = clamp(t, 0, 1); return t * t 
 
 /** Strata, soil lenses and buried masonry. */
 export function fillBase(c: Ctx): void {
+  const { STONE, DIRT, COAL, BRICK } = M, amber = c.biome === 'amber', drowned = c.biome === 'drowned', B = BORDER, w1 = W - B, h1 = H - B; // locals: this loop is hot
   const g = c.b.mat, warp = new Noise(c.seed + 1, 70, 40), big = new Noise(c.seed + 2, 46, 30), fine = new Noise(c.seed + 3, 9, 5);
-  for (let y = BORDER; y < H - BORDER; y++) for (let x = BORDER; x < W - BORDER; x++) {
+  for (let y = B; y < h1; y++) for (let x = B; x < w1; x++) {
     const w = warp.at(x, y), n = big.at(x, y), f = fine.at(x, y); let v = (y + w * 60 + f * 5) / 34; v -= Math.floor(v);
     let m: number;
-    if (c.biome === 'amber') m = v < 0.2 || n > 0.8 ? M.STONE : M.DIRT;
-    else if (c.biome === 'drowned') m = n < 0.27 || (v > 0.86 && f > 0.4) ? M.DIRT : M.STONE;
-    else m = v < 0.13 ? M.DIRT : v > 0.8 && f > 0.55 ? M.COAL : M.STONE;
-    if (n > 0.74 && w > 0.42 && c.biome !== 'amber') m = (y % 12 < 1 || (x + (((y / 12) | 0) % 2) * 9) % 18 < 1) ? M.STONE : M.BRICK; // swallowed walls with real courses
-    g[y * W + x] = m;
+    if (amber) m = v < 0.2 || n > 0.8 ? STONE : DIRT;
+    else if (drowned) m = n < 0.27 || (v > 0.86 && f > 0.4) ? DIRT : STONE;
+    else m = v < 0.13 ? DIRT : v > 0.8 && f > 0.55 ? COAL : STONE;
+    if (n > 0.74 && w > 0.42 && !amber) m = (y % 12 < 1 || (x + (((y / 12) | 0) % 2) * 9) % 18 < 1) ? STONE : BRICK; // swallowed walls with real courses
+    g[y * 1024 + x] = m;
   }
 }
 
@@ -112,19 +113,18 @@ export function carveLink(c: Ctx, l: Link): void {
 
 /** Water, wind and age: gnaw natural walls and ceilings (never floors), then smooth. */
 export function erode(c: Ctx): void {
-  const g = c.b.mat, n = new Noise(c.seed + 9, 8, 7), soft = (m: number): boolean => m === M.STONE || m === M.DIRT || m === M.COAL;
+  const { STONE, DIRT, COAL, AIR, PLANK } = M, S = W, g = c.b.mat, n = new Noise(c.seed + 9, 8, 7), y1 = H - BORDER - 4, x0 = BORDER + 4, x1 = W - BORDER - 4;
+  // only rock that touches air can go, and air only grows by one cell per pass: after the first sweep, look around the last bites
+  let edge: number[] = [];
+  for (let y = x0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * S + x; if (g[i] !== AIR && (g[i - 1] === AIR || g[i + 1] === AIR || g[i + S] === AIR)) edge.push(i); }
   for (let it = 0; it < 4; it++) {
-    const hit: number[] = [];
-    for (let y = BORDER + 4; y < H - BORDER - 4; y++) for (let x = BORDER + 4; x < W - BORDER - 4; x++) {
-      const i = y * W + x; if (!soft(g[i]) || g[i - W] === M.AIR || g[i - W] === M.PLANK) continue;
-      if ((g[i - 1] === M.AIR || g[i + 1] === M.AIR || g[i + W] === M.AIR) && n.at(x, y) > 0.6) hit.push(i);
-    }
-    for (const i of hit) g[i] = M.AIR;
+    const hit: number[] = [], next: number[] = [];
+    for (const i of edge) { const m = g[i], up = g[i - S]; if ((m === STONE || m === DIRT || m === COAL) && up !== AIR && up !== PLANK && n.at(i % S, Math.floor(i / S)) > 0.6) hit.push(i); }
+    for (const i of hit) g[i] = AIR;
+    for (const i of hit) for (const j of [i - 1, i + 1, i - S]) { const x = j % S, y = Math.floor(j / S); if (g[j] !== AIR && x >= x0 && x < x1 && y >= x0 && y < y1) next.push(j); }
+    edge = edge.concat(next);
   }
-  for (let y = BORDER + 1; y < H - BORDER - 1; y++) for (let x = BORDER + 1; x < W - BORDER - 1; x++) {
-    const i = y * W + x; if (!soft(g[i])) continue;
-    if ((g[i - 1] === M.AIR ? 1 : 0) + (g[i + 1] === M.AIR ? 1 : 0) + (g[i - W] === M.AIR ? 1 : 0) + (g[i + W] === M.AIR ? 1 : 0) >= 3) g[i] = M.AIR;
-  }
+  for (const i of edge) { const m = g[i]; if ((m === STONE || m === DIRT || m === COAL) && (g[i - 1] === AIR ? 1 : 0) + (g[i + 1] === AIR ? 1 : 0) + (g[i - S] === AIR ? 1 : 0) + (g[i + S] === AIR ? 1 : 0) >= 3) g[i] = AIR; }
 }
 
 /** Remove crumbs that erosion left hanging in mid-air. */

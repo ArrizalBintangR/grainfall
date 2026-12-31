@@ -6,3 +6,4 @@
 - `hurt.s`='hit'|'dot'; `swing`: id=combo step, x2=arc, s='weapon'|'tool'|'echo'; parry = `impact` s:'parry'. `c:5` from all players ends the run.
 - Level cache: `preloadLevel(seed,floor,loop)`, `primeLevel(seed,floor,loop,lvl)` (worker).
 - Tuning: MOVE (player.ts), TUNE (combat.ts), PROPS (props.ts), COMBO_MUL (weapons.ts).
+- Rewind undoes XP, level and grains (otherwise re-killing farms XP); chrono stays spent.

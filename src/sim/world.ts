@@ -246,7 +246,6 @@ export class World implements IWorld {
     n.players.forEach((q, i) => {
       const p = o.players[i], same = q.blessings === p.blessings && q.level === p.level && q.loadout === p.loadout;
       q.chrono = p.chrono; q.prevB = p.prevB; q.second = p.second; q.rewFree = p.rewFree; q.vote = p.vote; q.loadout = p.loadout;
-      if (p.level > q.level || (p.level === q.level && p.xp > q.xp)) { q.level = p.level; q.xp = p.xp; }
       if (!same) recompute(q); else q.stats = p.stats;
       q.deadT = q.hp > 0 ? 0 : p.deadT;
       if (i === who) { q.state = 'rewind'; q.aim = p.aim; q.trail = trail; }

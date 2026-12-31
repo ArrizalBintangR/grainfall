@@ -47,7 +47,7 @@ export class Hud {
     let s: string[] = []; try { s = JSON.parse(localStorage.getItem(HK) ?? '[]'); } catch { /* ignore */ } this.seen = new Set(Array.isArray(s) ? s : []);
   }
   private svg(k: string, a: string, v: number): void { this.d.attr(this.gauge[k], a, v.toFixed(1)); }
-  update(w: World | null, idx: number, x: HudInfo, visible: boolean, showDebug: boolean): void {
+  update(w: World | null, idx: number, x: HudInfo, visible: boolean, showDebug: boolean, bank: number): void {
     const d = this.d, q = this.q, now = performance.now(), dt = Math.min(100, now - this.last); this.last = now;
     const p = w?.s.players[idx]; d.cls(this.el, 'hide', !visible || !p); if (!w || !p || !visible) return;
     const s = w.s, run = s.mode === 'run', st = p.stats; this.frame++;
@@ -62,8 +62,9 @@ export class Hud {
     const bk = p.blessings.join(); if (bk !== this.bless) { this.bless = bk; const m = new Map<string, number>(); for (const b of p.blessings) m.set(b, (m.get(b) ?? 0) + 1);
       q.bless.replaceChildren(...[...m].map(([id, n]) => { const b = blessingById(id); return h('span', { class: 'bl', style: `--c:${hex(b?.color ?? 0xffffff)}`, title: b?.name, html: glyph(b?.icon ?? 'grain') + (n > 1 ? `<i>${n}</i>` : '') }); })); }
     // purse roll-up
-    if (this.grains < 0 || p.grains < this.grains) this.grains = p.grains; else if (this.grains < p.grains) this.grains = Math.min(p.grains, this.grains + Math.max(0.5, (p.grains - this.grains) * dt * 0.008));
-    d.text(q.gn, fmt(this.grains)); d.cls(q.purse, 'up', this.grains < p.grains - 1);
+    const gr = run ? p.grains : bank; // the hub shows the bank, a dive shows its own haul
+    if (this.grains < 0 || gr < this.grains) this.grains = gr; else if (this.grains < gr) this.grains = Math.min(gr, this.grains + Math.max(0.5, (gr - this.grains) * dt * 0.008));
+    d.text(q.gn, fmt(this.grains)); d.cls(q.purse, 'up', this.grains < gr - 1);
     // weapon & tool
     const wid = p.loadout.weapon?.id ?? '', tid = p.loadout.tool?.id ?? '', kk = wid + '|' + tid;
     if (kk !== this.kit) { this.kit = kk; q.kit.replaceChildren(...[[wid, 'Left mouse'], [tid, 'Right mouse']].map(([id, key]) => { const it = itemById(id); return h('div', { class: 'ks' + (it ? '' : ' none'), style: `--c:${hex(it?.color ?? 0x665c70)}` }, h('span', { class: 'ic', html: it ? itemIcon(it.icon) : '' }), h('span', { class: 'cd' }), h('small', null, key)); })); }

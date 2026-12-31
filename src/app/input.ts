@@ -5,6 +5,7 @@ const KEYS: Record<string, number> = {
   KeyA: Btn.LEFT, ArrowLeft: Btn.LEFT, KeyD: Btn.RIGHT, ArrowRight: Btn.RIGHT,
   KeyW: Btn.JUMP | Btn.UP, ArrowUp: Btn.JUMP | Btn.UP, Space: Btn.JUMP, KeyS: Btn.DOWN, ArrowDown: Btn.DOWN,
   ShiftLeft: Btn.DASH, ShiftRight: Btn.DASH, KeyR: Btn.REWIND, KeyQ: Btn.REWIND, KeyF: Btn.INTERACT, KeyE: Btn.FLASK,
+  KeyJ: Btn.ATTACK, KeyK: Btn.ALT, KeyL: Btn.DASH, // no pointer needed
   Mouse0: Btn.ATTACK, Mouse2: Btn.ALT,
 };
 /** standard-mapping gamepad buttons */
@@ -20,6 +21,10 @@ export class Input {
   private aim = 0;
   private device: 'mouse' | 'pad' | 'touch' = 'mouse';
   private padStart = false;
+  /** trackpad mode: the pointer aims only for a moment after a deliberate glide or while clicking */
+  trackpad = false;
+  private glide = 0; private glideT = 0; private pointerT = 0; private ctrlClick = false;
+  get assisted(): boolean { return this.trackpad && this.device === 'mouse' && this.pointerT <= 0; }
   onPause: () => void = () => {};
   onDebug: () => void = () => {};
   onGesture: () => void = () => {};
@@ -39,15 +44,21 @@ export class Input {
       if (!e.repeat) this.press(e.code);
     });
     window.addEventListener('keyup', (e) => this.release(e.code));
-    window.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { this.mouseX = e.clientX; this.mouseY = e.clientY; this.device = 'mouse'; } });
+    window.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { this.moved(Math.hypot(e.clientX - this.mouseX, e.clientY - this.mouseY)); this.mouseX = e.clientX; this.mouseY = e.clientY; this.device = 'mouse'; } });
     canvas.addEventListener('pointerdown', (e) => { this.onGesture(); if (e.pointerType !== 'touch') { this.mouseX = e.clientX; this.mouseY = e.clientY; } });
     // mouse events, not pointer events: a second button press fires no pointerdown
-    canvas.addEventListener('mousedown', (e) => { this.press('Mouse' + e.button); e.preventDefault(); if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
-    window.addEventListener('mouseup', (e) => this.release('Mouse' + e.button));
+    canvas.addEventListener('mousedown', (e) => { this.pointerT = 60; this.ctrlClick = e.button === 0 && e.ctrlKey; /* Mac: Control-click is a right click */ this.press('Mouse' + (this.ctrlClick ? 2 : e.button)); e.preventDefault(); if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+    window.addEventListener('mouseup', (e) => { this.release('Mouse' + e.button); if (e.button === 0 && this.ctrlClick) { this.ctrlClick = false; this.release('Mouse2'); } });
+    // two-finger swipes and pinches must not scroll, zoom or navigate away in the middle of a dive
+    canvas.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+    window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    window.addEventListener('gesturestart', (e) => e.preventDefault());
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('blur', () => this.clear());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear(); });
   }
+  /** a resting finger jitters by a pixel or two: only a real glide takes over the aim */
+  moved(px: number): void { this.glideT = 12; this.glide += px; if (this.glide > 14) this.pointerT = 90; }
   press(code: string): void {
     const k = this.keys.get(code);
     if (!k) this.keys.set(code, { down: true, tapped: true, out: false });
@@ -95,6 +106,8 @@ export class Input {
   /** chest = player position in world units; toWorld maps CSS pixels to world units */
   sample(chest: { x: number; y: number } | null, toWorld: (x: number, y: number) => { x: number; y: number }, enabled: boolean): PInput {
     const pad = this.pad(), keys = this.buttons();
+    if (this.pointerT > 0 && !this.keys.get('Mouse0')?.down && !this.keys.get('Mouse2')?.down) this.pointerT--;
+    if (this.glideT > 0 && --this.glideT === 0) this.glide = 0;
     if (!enabled) { return { b: 0, a: this.aim, c: 0 }; }
     let b = keys | pad.b;
     const t = this.touch();

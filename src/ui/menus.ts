@@ -1,4 +1,5 @@
 import type { SaveData, Settings } from '../core/types';
+import { trackpadOn } from './controls';
 import { TIER_NAMES, TIER_ROMAN } from '../data/items';
 import { newSave, nextUnlock } from '../data/progression';
 import type { Ctx, NetStatus, ScreenView } from './ctx';
@@ -35,6 +36,7 @@ export function settingsScreen(ctx: Ctx): ScreenView {
     const i = h('input', { type: 'range', min: 0, max: 100, step: 5, value: String(Math.round(set[k] * 100)), 'data-k': k, 'aria-label': label, oninput: () => { out.textContent = i.value + '%'; i.style.setProperty('--v', i.value + '%'); edit((s) => { s[k] = +i.value / 100; }); }, onchange: () => ctx.hooks.sfx('click') });
     i.style.setProperty('--v', i.value + '%'); return h('label', { class: 'opt' }, h('span', null, label), i, out);
   };
+  const tp = h('button', { class: 'switch', role: 'switch', 'data-k': 'trackpad', 'aria-label': 'Trackpad mode', 'aria-checked': String(trackpadOn(set)), onclick: () => { const v = !trackpadOn(ctx.hooks.save().settings); edit((s) => { s.trackpad = v; }); tp.setAttribute('aria-checked', String(v)); ctx.hooks.sfx('click'); } });
   const toggle = (k: 'crt' | 'flashes' | 'showDebug', label: string, sub: string): HTMLElement => {
     const b = h('button', { class: 'switch', role: 'switch', 'data-k': k, 'aria-label': label, 'aria-checked': String(ctx.hooks.save().settings[k]), onclick: () => { const v = !ctx.hooks.save().settings[k]; edit((s) => { s[k] = v; }); b.setAttribute('aria-checked', String(v)); ctx.hooks.sfx('click'); } });
     return h('div', { class: 'opt' }, h('span', null, label, h('small', null, sub)), b);
@@ -44,18 +46,19 @@ export function settingsScreen(ctx: Ctx): ScreenView {
   const inRun = ctx.world().w?.s.mode === 'run', msg = h('p', { class: 'msg', role: 'status' }, inRun ? 'Restore or erase from the Stall, not during a dive.' : ''); let sure = false;
   const wipe = h('button', { class: 'btn', 'data-k': 'wipe', disabled: inRun, onclick: () => { if (!sure) { sure = true; wipe.textContent = 'Erase all progress?'; wipe.classList.add('warn'); return; } const n: SaveData = newSave(); n.settings = structuredClone(ctx.hooks.save().settings); ctx.hooks.commit(n); sure = false; wipe.textContent = 'Erase progress'; wipe.classList.remove('warn'); msg.textContent = 'Progress erased.'; } }, 'Erase progress');
   const el = frame(ctx, 'Settings', 'wide', h('div', { class: 'cols' },
-    h('div', null, h('h2', null, 'Sound'), slider('master', 'Overall volume'), slider('music', 'Music'), slider('sfx', 'Effects'), h('h2', null, 'Save'), h('div', { class: 'rowb' },
+    h('div', null, h('h2', null, 'Sound'), slider('master', 'Overall volume'), slider('music', 'Music'), slider('sfx', 'Effects'), h('h2', null, 'Controls'), h('div', { class: 'opt' }, h('span', null, 'Trackpad mode', h('small', null, 'Aims for you. Attack with J, tool K, dash L')), tp), h('h2', null, 'Save'), h('div', { class: 'rowb' },
       h('button', { class: 'btn', 'data-k': 'exp', onclick: () => { code.value = exportCode(ctx.hooks.save()); code.select(); navigator.clipboard?.writeText(code.value).then(() => { msg.textContent = 'Save code copied.'; }, () => { msg.textContent = 'Copy the code above.'; }); } }, 'Copy save code'),
       h('button', { class: 'btn', 'data-k': 'imp', disabled: inRun, onclick: () => { const s = importCode(code.value); if (!s) { msg.textContent = 'That code is incomplete or damaged. Copy it again in full.'; ctx.hooks.sfx('deny'); return; } ctx.hooks.commit(s); msg.textContent = `Restored a level ${s.level} save.`; ctx.hooks.sfx('equip'); } }, 'Restore'), wipe), code, msg),
     h('div', null, h('h2', null, 'Picture'), h('div', { class: 'opt' }, h('span', null, 'Quality'), seg), slider('shake', 'Screen shake'), toggle('flashes', 'Bright flashes', 'Turn off if flashing light bothers you'), toggle('crt', 'Tube screen', 'Scanlines and curved glass'), toggle('showDebug', 'Performance readout', 'Frame rate, simulation and network numbers'))));
   return { el, focus: 'master', back: () => ctx.prev() };
 }
 export const KEYS: [string, string, string, string][] = [
-  ['Move', 'A  D', 'Left stick', 'Left stick'], ['Jump (hold for higher)', 'W or Space', 'A', 'Jump'], ['Drop through planks', 'S', 'Stick down', 'Stick down'], ['Attack', 'Left mouse', 'X or right trigger', 'Right stick'], ['Use tool', 'Right mouse', 'Left trigger', 'Tool'],
-  ['Dash', 'Shift', 'B or right bumper', 'Dash'], ['Rewind time (hold)', 'R or Q', 'Left bumper', 'Rewind'], ['Interact', 'F', 'Y', 'Hand'], ['Drink flask', 'E', 'D-pad up', 'Flask'], ['Pause', 'Esc', 'Start', 'Pause'] ];
+  ['Move', 'A  D', 'Left stick', 'Left stick'], ['Jump (hold for higher)', 'W or Space', 'A', 'Jump'], ['Drop through planks', 'S  Space', 'Stick down + A', 'Stick down + Jump'], ['Attack', 'J or Left mouse', 'X or right trigger', 'Right stick'], ['Use tool', 'K or Right mouse', 'Left trigger', 'Tool'],
+  ['Dash', 'Shift or L', 'B or right bumper', 'Dash'], ['Rewind time (hold)', 'R or Q', 'Left bumper', 'Rewind'], ['Interact', 'F', 'Y', 'Hand'], ['Drink flask', 'E', 'D-pad up', 'Flask'], ['Pause', 'Esc', 'Start', 'Pause'] ];
 export function helpScreen(ctx: Ctx): ScreenView {
   const el = frame(ctx, 'Controls', 'wide', h('table', { class: 'keys' }, h('thead', null, h('tr', null, ['', 'Keyboard and mouse', 'Gamepad', 'Touch'].map((t) => h('th', null, t)))),
     h('tbody', null, KEYS.map(([a, k, g, t]) => h('tr', null, h('th', null, a), h('td', null, k.split(/(  | or )/).map((x) => (x === ' or ' ? ' or ' : x.trim() ? h('kbd', null, x) : ' '))), h('td', null, g), h('td', null, t))))),
+    trackpadOn(ctx.hooks.save().settings) ? h('p', { class: 'desc' }, 'Trackpad mode is on: J hits the nearest enemy in sight. Hold S to aim down, W to aim up when no enemy is near, or glide a finger to aim yourself.') : null,
     h('p', { class: 'desc' }, 'If a hit kills you while sand remains in the hourglass, hold rewind to undo it.'));
   return { el, focus: 'close', back: () => ctx.prev() };
 }

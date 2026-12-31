@@ -10,11 +10,13 @@ A 2D action roguelike inside a broken hourglass, where the sand is time. Buy gea
 |---|---|---|
 | Move / drop through planks | A D / S + jump | Left stick |
 | Jump (hold for higher) | W or Space | A |
-| Attack / tool | Left / right mouse | X or RT / LT |
-| Dash | Shift | B or RB |
+| Attack / tool | J / K, or left / right mouse | X or RT / LT |
+| Dash | L or Shift | B or RB |
 | Rewind time (hold) | R or Q | LB |
 | Interact / flask | F / E | Y / D-pad up |
-| Debug overlay | F3 | |
+| Debug overlay | F3 or ` | |
+
+**Mac trackpad:** trackpad mode is on by default on Macs (Settings → Controls). J attacks the nearest visible enemy with no pointer needed, S aims down, W aims up when no enemy is near, and gliding a finger takes over the aim. Two-finger tap and Control-click also use the tool.
 
 Touch controls appear on touch devices.
 

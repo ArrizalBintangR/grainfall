@@ -169,7 +169,7 @@ export interface SaveData {
   loadout: Loadout; bestFloor: number; loop: number; maxLoop: number; runs: number; wins: number; kills: number;
   settings: Settings; seenIntro: boolean;
 }
-export interface Settings { master: number; music: number; sfx: number; shake: number; quality: 0 | 1 | 2; crt: boolean; flashes: boolean; showDebug: boolean }
+export interface Settings { master: number; music: number; sfx: number; shake: number; quality: 0 | 1 | 2; crt: boolean; flashes: boolean; showDebug: boolean; /* keyboard attack + aim assist; undefined = on for Macs */ trackpad?: boolean }
 
 // ───────────────────────── rendering contract (render/ implements, view/ consumes) ─────────────────────────
 export interface CameraView { x: number; y: number; /* centre, world units */ w: number; h: number; rot: number; zoom: number }

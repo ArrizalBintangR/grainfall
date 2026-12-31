@@ -1,4 +1,5 @@
 import { FLOORS, NAV, NAV_H, NAV_W, SANDFALL_TICKS } from '../core/constants';
+import { controls, keyLabel } from './controls';
 import { IS_LIQUID, IS_SOLID } from '../core/materials';
 import { Btn, type PlayerEnt } from '../core/types';
 import { blessingById } from '../data/blessings';
@@ -66,8 +67,8 @@ export class Hud {
     if (this.grains < 0 || gr < this.grains) this.grains = gr; else if (this.grains < gr) this.grains = Math.min(gr, this.grains + Math.max(0.5, (gr - this.grains) * dt * 0.008));
     d.text(q.gn, fmt(this.grains)); d.cls(q.purse, 'up', this.grains < gr - 1);
     // weapon & tool
-    const wid = p.loadout.weapon?.id ?? '', tid = p.loadout.tool?.id ?? '', kk = wid + '|' + tid;
-    if (kk !== this.kit) { this.kit = kk; q.kit.replaceChildren(...[[wid, 'Left mouse'], [tid, 'Right mouse']].map(([id, key]) => { const it = itemById(id); return h('div', { class: 'ks' + (it ? '' : ' none'), style: `--c:${hex(it?.color ?? 0x665c70)}` }, h('span', { class: 'ic', html: it ? itemIcon(it.icon) : '' }), h('span', { class: 'cd' }), h('small', null, key)); })); }
+    const wid = p.loadout.weapon?.id ?? '', tid = p.loadout.tool?.id ?? '', kk = wid + '|' + tid + controls.trackpad;
+    if (kk !== this.kit) { this.kit = kk; q.kit.replaceChildren(...[[wid, 'Left mouse'], [tid, 'Right mouse']].map(([id, k0]) => [id, keyLabel(k0)]).map(([id, key]) => { const it = itemById(id); return h('div', { class: 'ks' + (it ? '' : ' none'), style: `--c:${hex(it?.color ?? 0x665c70)}` }, h('span', { class: 'ic', html: it ? itemIcon(it.icon) : '' }), h('span', { class: 'cd' }), h('small', null, key)); })); }
     [[wid, p.atkCd], [tid, p.toolCd]].forEach(([id, cd], i) => { const sp = itemById(id as string)?.weapon, full = sp ? sp.cooldown / st.fireRate : 1; d.css(q.kit.children[i] as HTMLElement, '--cd', full < 25 ? '0%' : Math.min(100, Math.max(0, ((cd as number) / full) * 100)).toFixed(0) + '%'); });
     // floor card
     if (s.info !== this.info) { const first = this.info === null; this.info = s.info; this.fog.fill(0); this.hpLag = k; if (run) { d.text(q.cn, s.loop ? `Floor ${s.floor} of ${FLOORS}, loop ${s.loop}` : `Floor ${s.floor} of ${FLOORS}`); d.text(q.ct, s.info.name); this.cardT = 3400; } else if (first) this.cardT = 0; }
@@ -87,7 +88,7 @@ export class Hud {
   }
   private hints(p: PlayerEnt, w: World, dt: number, busy: boolean): void {
     if (this.hint) { this.hintT += dt; if (this.hint.done(p, w)) this.stuck += dt; if (this.stuck > 0 && this.hintT > 700) { this.seen.add(this.hint.id); try { localStorage.setItem(HK, JSON.stringify([...this.seen])); } catch { /* ignore */ } this.hint = null; this.hintGap = 500; } else if (this.hintT > 14000 || !this.hint.when(p, w)) { this.hint = null; this.hintGap = 9000; } }
-    else if ((this.hintGap -= dt) <= 0 && this.seen.size < HINTS.length) { this.stuck = 0; const n = HINTS.find((h0) => !this.seen.has(h0.id) && h0.when(p, w)); if (n) { this.hint = n; this.hintT = 0; this.q.hint.replaceChildren(h('kbd', null, this.touch ? n.touch : n.keys), h('span', null, n.text)); } else this.hintGap = 400; }
+    else if ((this.hintGap -= dt) <= 0 && this.seen.size < HINTS.length) { this.stuck = 0; const n = HINTS.find((h0) => !this.seen.has(h0.id) && h0.when(p, w)); if (n) { this.hint = n; this.hintT = 0; this.q.hint.replaceChildren(h('kbd', null, this.touch ? n.touch : keyLabel(n.keys)), h('span', null, n.id === 'atk' && controls.trackpad && !this.touch ? 'Attack. Aims at the nearest enemy, hold S to aim down' : n.text)); } else this.hintGap = 400; }
     this.d.cls(this.q.hint, 'hide', !this.hint || busy);
   }
   private drawMap(w: World, p: PlayerEnt): void {

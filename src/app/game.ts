@@ -14,6 +14,8 @@ import { isInt, MAX_LOOP, type PlayerCfg } from '../net/protocol';
 import { Bot } from '../net/bot';
 import { Loop } from './loop';
 import { pregen } from './pregen';
+import { AimAssist } from './aim';
+import { controls, trackpadOn } from '../ui/controls';
 import { Input } from './input';
 import { loadSave, persist, sanitize } from '../ui/save';
 import { xpForNext } from '../data/progression';
@@ -46,6 +48,7 @@ export class Game {
   session: RollbackSession<any> | null = null;
   readonly loop: Loop;
   readonly input: Input;
+  private assist = new AimAssist();
   private r!: IRenderer;
   private audio = new AudioEngine();
   private save: SaveData;
@@ -174,6 +177,7 @@ export class Game {
     const s = this.save.settings, m = this.params.mute ? 0 : s.master;
     this.audio.setVolumes(m, s.music, s.sfx);
     this.r?.setQuality(s.quality);
+    this.input.trackpad = controls.trackpad = trackpadOn(s);
   }
 
   private hooks(): UIHooks {
@@ -295,6 +299,7 @@ export class Game {
     const free = this.ui.screen === 'none' && !this.atTitle;
     let inp = this.input.sample(p ? { x: p.x, y: p.y - 3 } : null, (x, y) => this.view.screenToWorld(x, y), free);
     if (this.frozen) return false;
+    if (p && free && this.input.assisted) inp = { b: inp.b, a: this.assist.aim(this.world.s, this.world.grid, p, inp), c: inp.c };
     if (this.bot && this.inRun) inp = this.bot.next(this.world);
     if (this.command) inp = { b: inp.b, a: inp.a, c: this.command };
     const t0 = performance.now();

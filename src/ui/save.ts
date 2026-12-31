@@ -21,7 +21,7 @@ export function sanitize(raw: unknown): SaveData {
     v: SAVE_VERSION, grains: nat(raw.grains, 0), level, xp: level >= MAX_LEVEL ? 0 : nat(raw.xp, 0, xpForNext(level) - 1), owned, loadout,
     bestFloor: nat(raw.bestFloor, 0, 9), loop: nat(raw.loop, 0, 999), maxLoop: nat(raw.maxLoop, 0, 999), runs: nat(raw.runs, 0), wins: nat(raw.wins, 0), kills: nat(raw.kills, 0),
     settings: { master: unit(st.master, n.settings.master), music: unit(st.music, n.settings.music), sfx: unit(st.sfx, n.settings.sfx), shake: unit(st.shake, n.settings.shake),
-      quality: q as 0 | 1 | 2, crt: bool(st.crt, false), flashes: bool(st.flashes, true), showDebug: bool(st.showDebug, false) },
+      quality: q as 0 | 1 | 2, crt: bool(st.crt, false), flashes: bool(st.flashes, true), showDebug: bool(st.showDebug, false), ...(typeof st.trackpad === 'boolean' ? { trackpad: st.trackpad } : {}) },
     seenIntro: bool(raw.seenIntro, false),
   };
 }

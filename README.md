@@ -4,6 +4,47 @@ A 2D action roguelike inside a broken hourglass, where the sand is time. Buy gea
 
 **Play:** https://arrizalbintangr.github.io/grainfall/
 
+## Story
+
+*Spoilers for all three bosses.*
+
+The great hourglass kept time for a whole city. A clockmaker built it, and he could not stand to see the last grain fall. So one night, with a single grain left, he reached in to stop it. The glass cracked, the city slid inside, and the grain never landed.
+
+Now it is always the last second. The sand still falls, but it falls on streets, archives and furnaces, and it buries whoever stands still. People who gave up walking dried out into Husks. Everyone else lives in the Stall, a lit shop at the top of the glass, and pays for things in grains, because a grain is a moment and moments are all anyone has left.
+
+### The divers
+
+Divers are wicks: people whose hair burns slowly instead of their years. While it burns, they remember what the glass has undone, so they can pull a moment back and try it again. When it goes out, the sand carries them up to the Stall and somebody lights them again.
+
+- **Tallow** burns orange and burns fast. They were the city's lamplighter, and the night the glass cracked they were one lamp short of finishing the round. They dive to light it. They talk to the lamps, and they count their steps out loud when they think nobody is listening.
+- **Rill** burns blue and burns cold. They kept the water clocks in the lower cisterns and heard the crack before anyone else did. They reported it and nobody came. They dive to find out who read the report.
+
+In co-op they go down together. Rill still says it is not a rescue.
+
+### The tailor at the Stall
+
+The merchant is a moth who chose thread over flame. They sew coats for divers, charge full price, and never ask what happened to the last coat. They hatched in the loft on the third floor and do not talk about their mother.
+
+### Mother of Dust: floor 3, the Mother's Loft
+
+She was an ordinary moth in the loft above the archive when time stopped. Her eggs could not hatch in a second that would not end, so she wrapped them in the only thing that still moved, which was dust. They hatched as dust. She has raised thousands of them and none has ever grown up.
+
+She takes your lamp for a fire and believes you came to burn her children. Hurt her badly enough and she catches fire herself. The little ones fly to her, because she is the brightest thing they have ever seen.
+
+### The Siltworm: floor 6, the Siltworm's Bed
+
+The clockmaker bred it as a small, blind thing to eat the silt out of the pipes. Then the sand stopped running out, and there was no end to the meal. It ate the silt, then the pipes, then the lower city, and it grew around all of it. The lights along its body are the lamps of streets it swallowed.
+
+It is not angry. It is still doing its job, and you are something in the pipe. Cut it in half and the tail goes on working without the head.
+
+### The Horologist: floor 9, the Last Second
+
+He is the clockmaker. He went to the bottom of the glass to mend it and has been mending himself instead, one part at a time. The left arm is brass now. The right still wears the sleeve of the coat he had on that night. His face is the dial he was proudest of, and his heart is a small hourglass he turns over whenever it runs low.
+
+He never meant harm and will not hear that he did any. He knows every way you can lose, because he has watched them all, and when you finally hurt him he does what you do: he takes the moment back. He can do it only once.
+
+Beat him and the last grain lands. For one breath the city hears a clock strike. Then the glass turns over, as an hourglass does, and the sand starts again, heavier than before. Rill read the name on the unopened report on the way out. It was his.
+
 ## Controls
 
 | | Keyboard and mouse | Gamepad |

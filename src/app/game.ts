@@ -285,7 +285,7 @@ export class Game {
     else if (this.lab) mode = 'lab';
     else if (this.lobby) mode = this.lobby.state;
     else if (this.netError) mode = 'error';
-    return { mode, ping: Math.round(st?.ping ?? 0), rollbacks: st?.rollbacks ?? 0, maxDepth: st?.maxDepth ?? 0, delay: this.session?.delay ?? 0, ahead: st?.ahead ?? 0, msg: this.netMsg };
+    return { mode, ping: Math.round(st?.ping ?? 0), rollbacks: st?.rollbacks ?? 0, maxDepth: st?.maxDepth ?? 0, delay: this.session?.delay ?? 0, ahead: Math.round((st?.ahead ?? 0) * 10) / 10, msg: this.netMsg };
   }
 
   // ───────────────────────── frame ─────────────────────────
@@ -375,7 +375,7 @@ export class Game {
     out.push(`render ${r.ms.toFixed(2)} ms  draws ${r.draws}  lights ${r.lights}  enemies ${s.enemies.length}  projectiles ${s.projs.length}`);
     out.push(`player ${p.state}  x ${p.x.toFixed(1)}  y ${p.y.toFixed(1)}  coyote ${p.coyote}  jump buffer ${p.jumpBuf}  hitstop ${s.hitstop}`);
     const n = this.session?.stats;
-    if (n) out.push(`net ping ${n.ping.toFixed(0)} ms  rollbacks ${n.rollbacks}  last/max depth ${n.lastDepth}/${n.maxDepth}  stalls ${n.stalls}  skips ${n.skips}  ahead ${n.ahead.toFixed(1)}  checksums ok ${n.checks}`);
+    if (n) out.push(`frame ${this.session!.frame}  resimulated ${n.resimTicks}  last depth ${n.lastDepth}  stalls ${n.stalls}  skips ${n.skips}  checksums ok ${n.checks}`);
     const near = s.enemies.map((e) => ({ e, d: Math.abs(e.x - p.x) + Math.abs(e.y - p.y) })).sort((a, b) => a.d - b.d).slice(0, 4);
     for (const { e } of near) out.push(describeAI(e));
     return (this.debugLines = out);

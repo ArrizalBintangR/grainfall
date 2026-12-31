@@ -84,9 +84,9 @@ export class Particles {
     this.burst(K.DEBRIS, x, y, n, ang, spread, v * 0.25, v, 0.9, 0.75, c, 2); this.burst(K.DUST, x, y, n * 0.35, ang, spread, 5, v * 0.3, 0.8, 4, c, 2);
     if (mat === M.METAL) this.burst(K.SPARK, x, y, n * 0.6, ang, spread, v * 0.5, v * 1.6, 0.35, 0.5, 0xffd890);
   }
-  explosion(x: number, y: number, r: number, color: number): void {
-    this.burst(K.SPARK, x, y, 10 + r * 0.5, 0, Math.PI, r * 3, r * 9, 0.5, 0.7, color, r * 0.15); this.burst(K.EMBER, x, y, 6 + r * 0.4, 0, Math.PI, r, r * 4, 1.2, 0.8, color, r * 0.3);
-    this.burst(K.SMOKE, x, y, 5 + r * 0.25, 0, Math.PI, r * 0.4, r * 2, 1.3, 4 + r * 0.16, 0x4a4048, r * 0.3); this.burst(K.GLOW, x, y, 3, 0, 3, 0, r, 0.22, r * 0.55, color, r * 0.3);
+  explosion(x: number, y: number, r: number, color: number, k = 1): void {
+    this.burst(K.SPARK, x, y, (10 + r * 0.5) * (0.4 + 0.6 * k), 0, Math.PI, r * 3, r * 9, 0.5, 0.7, color, r * 0.15); this.burst(K.EMBER, x, y, 6 + r * 0.4, 0, Math.PI, r, r * 4, 1.2, 0.8, color, r * 0.3);
+    this.burst(K.SMOKE, x, y, 5 + r * 0.25, 0, Math.PI, r * 0.4, r * 2, 1.3, 4 + r * 0.16, 0x4a4048, r * 0.3); this.burst(K.GLOW, x, y, k > 0.5 ? 2 : 1, 0, 3, 0, r, 0.18, r * 0.4, color, r * 0.3);
   }
   /** biome atmosphere, spawned around the camera */
   ambient(dt: number, biome: BiomeId, x0: number, y0: number, x1: number, y1: number, g: GridLike, tick: number): void {

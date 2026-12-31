@@ -1,10 +1,12 @@
-import { WORLD_H as H, WORLD_W as W } from '../../core/constants';
+import { WORLD_H as H_, WORLD_W as W_ } from '../../core/constants';
 import { clamp, dcos, dsin, hash01, lerp, PI, TAU } from '../../core/dmath';
-import { IS_SOLID, M } from '../../core/materials';
+import { IS_SOLID as IS_SOLID_, M as M_ } from '../../core/materials';
 import type { Rng } from '../../core/rng';
 import type { BiomeId, LevelInfo, PropSpec, SpawnSpec } from '../../core/types';
 import { BORDER, Buf, Noise } from './buf';
 import { CH, OY, type Layout, type Link, type Room } from './layout';
+// module-local aliases keep the per-cell loops off live import bindings
+const H = H_, W = W_, IS_SOLID = IS_SOLID_, M = M_;
 
 export interface Ctx {
   b: Buf; rng: Rng; seed: number; biome: BiomeId; floor: number; loop: number; lay: Layout;

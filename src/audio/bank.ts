@@ -1,6 +1,7 @@
 /** Rendered one-shots and loops. Every recipe is a pure function of (sampleRate, variant). */
 import { Rng, mixSeed } from '../core/rng';
 import { Paint, type Buf } from './dsp';
+import { Synth } from './synth';
 
 type Recipe = { d: number; v?: number; peak?: number; f: (p: Paint, v: number) => void };
 const R = (p: Paint, a: number, b: number): number => p.rng.range(a, b);
@@ -154,19 +155,21 @@ export const RECIPES: Record<string, Recipe> = {
 const TAU2 = Math.PI * 2;
 
 export class Bank {
-  private cache = new Map<string, AudioBuffer>(); private queue: string[];
-  constructor(private ctx: BaseAudioContext) {
-    this.queue = Object.keys(RECIPES).flatMap((k) => Array.from({ length: RECIPES[k].v ?? 2 }, (_, v) => k + ':' + v));
+  private synth: Synth; private queue: [string, number][];
+  constructor(private ctx: BaseAudioContext, worker: boolean) {
+    this.synth = new Synth(ctx, worker); this.queue = Object.keys(RECIPES).flatMap((k) => Array.from({ length: RECIPES[k].v ?? 2 }, (_, v): [string, number] => [k, v]));
+    if (this.synth.threaded) { this.synth.ask(this.queue.map(([name, v]) => ({ k: name + ':' + v, sr: ctx.sampleRate, name, v }))); }
   }
   variants(name: string): number { return RECIPES[name]?.v ?? 2; }
   get(name: string, v = 0): AudioBuffer | null {
-    const r = RECIPES[name]; if (!r) return null; v = v % (r.v ?? 2); const key = name + ':' + v; let b = this.cache.get(key); if (b) return b;
-    const data = renderRecipe(name, v, this.ctx.sampleRate); b = this.ctx.createBuffer(1, data.length, this.ctx.sampleRate); b.copyToChannel(data, 0); this.cache.set(key, b); return b;
+    const r = RECIPES[name]; if (!r) return null; const n = r.v ?? 2; v %= n;
+    if (!this.synth.has(name + ':' + v)) for (let i = 1; i < n; i++) if (this.synth.has(name + ':' + ((v + i) % n))) { v = (v + i) % n; break; } // any ready variant beats a hitch
+    return this.synth.get(name + ':' + v, () => renderRecipe(name, v, this.ctx.sampleRate));
   }
-  /** render a few pending sounds; call once per frame until it returns false */
-  warm(budgetMs: number): boolean {
-    const t = performance.now(); while (this.queue.length) { const [n, v] = this.queue.shift()!.split(':'); this.get(n, +v); if (performance.now() - t > budgetMs) break; }
-    return this.queue.length > 0;
+  /** without a worker: render pending sounds for up to budgetMs per frame */
+  warm(budgetMs: number): void {
+    if (this.synth.threaded || !this.queue.length) return; const t = performance.now();
+    while (this.queue.length) { const [n, v] = this.queue.shift()!; this.synth.get(n + ':' + v, () => renderRecipe(n, v, this.ctx.sampleRate)); if (performance.now() - t > budgetMs) break; }
   }
 }
 export function renderRecipe(name: string, v: number, sr: number): Buf {

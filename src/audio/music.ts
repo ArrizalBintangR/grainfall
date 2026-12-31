@@ -29,7 +29,13 @@ class Player {
     for (const l of LAYERS) { const g = c.createGain(); g.connect(this.out); if (l === 'pad') { g.disconnect(); g.connect(d.mix.chorus); this.padG = g; }
       const h = gainNode(c, HALL[l], hall); g.connect(h); this.nodes.push(g, h); if (ECHO[l]) { const e = gainNode(c, ECHO[l], echo); g.connect(e); this.nodes.push(e); }
       this.layers[l] = { s: new Smooth(g.gain, 0, 0.04), dest: { dry: g }, level: 0 }; }
-    this.section = song.sections.I ? 'I' : 'A'; this.enter(t);
+    this.section = song.sections.I ? 'I' : 'A'; this.enter(t); this.prepare();
+  }
+  private prepare(): void {
+    const l: [Inst, number][] = [], seen = new Set<string>(), add = (i: LeadId | Inst, m: number): void => { if (i !== 'horn' && i !== 'reed' && i !== 'strings' && !seen.has(i + m)) { seen.add(i + m); l.push([i, m]); } }, keep = this.chord;
+    for (const s of Object.values(this.song.sections)) { const P = parse(s); s.arp?.forEach((a) => P.chords.forEach((c) => { this.chord = c; for (const ch of a) if (ch !== '.') add(this.song.arpInst, this.tone(parseInt(ch, 16), this.song.arpLo)); })); }
+    this.chord = keep; for (const s of Object.values(this.song.sections)) for (const i of s.lead ?? []) for (const m of parse(s).mel) for (const n of m) add(i, n.midi + this.key);
+    this.d.ins.prepare(l.slice(0, 110));
   }
   private wet: GainNode[]; private padG!: GainNode;
   mixTo(I: number, boss: boolean, t: number, first: boolean): void {

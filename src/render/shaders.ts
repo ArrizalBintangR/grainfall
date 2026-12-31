@@ -218,7 +218,7 @@ void main(){ vec2 L=A.xy-vW; float d=length(L); float q=d/A.z; if(q>=1.) discard
   vec2 nx=n4.xy*2.-1.; vec3 N=vec3(nx,sqrt(max(.04,1.-dot(nx,nx)))); float z=A.w+(1.-a.a)*13.; vec3 Lv=normalize(vec3(L,z)); float nl=dot(N,Lv); float df=clamp((nl+.12)/1.12,0.,1.);
   vec3 alb=a.rgb*a.rgb; float g=n4.b; vec3 H=normalize(Lv+vec3(0.,0.,1.)); float sp=pow(max(dot(N,H),0.),mix(6.,72.,g))*(.06+2.0*g*g)*step(0.,nl); vec3 sc=mix(vec3(.55),alb*2.4+.12,smoothstep(.5,.9,g));
   float fog=uFog*(1.-.75*a.a)*(.55+.9*texture(uN,vW/170.+vec2(uT*.012,uT*.005)).r)*D.w*smoothstep(0.,.04,n4.b);
-  o=vec4(B.rgb*att*sh*(alb*df*2.6+sc*sp*.8+fog)*${hdr.toFixed(4)},0.); }`;
+  o=vec4(B.rgb*att*sh*(alb*df*3.0+sc*sp*.8+fog)*${hdr.toFixed(4)},0.); }`;
 
 /** ambient + emissive + wide indirect */
 export const BASE_FS = (ems: number, hdr: number): string => HEAD + VIEW_GLSL + /* glsl */`

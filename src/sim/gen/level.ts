@@ -1,6 +1,6 @@
-import { PLAYER_H, WORLD_H as H, WORLD_W as W } from '../../core/constants';
+import { PLAYER_H, WORLD_H as H_, WORLD_W as W_ } from '../../core/constants';
 import { dist, hash01 } from '../../core/dmath';
-import { IS_LIQUID, IS_SOLID, M } from '../../core/materials';
+import { IS_LIQUID as IS_LIQUID_, IS_SOLID as IS_SOLID_, M as M_ } from '../../core/materials';
 import { mixSeed, Rng } from '../../core/rng';
 import type { BiomeId, LevelData, LevelInfo } from '../../core/types';
 import { ENEMIES, type EnemyDef } from '../../data/enemies';
@@ -9,6 +9,8 @@ import { carveLink, carveRoom, dropCrumbs, erode, fillBase, gear, vein, type Ctx
 import { ARCHES, basin, CYAN, deco, EMBER, FEATS, fl, flatten, GOLD, hang, LAMP, ledge, ledges, light, put, QUOTA, shut, span, TEAL, width } from './features';
 import { CH, CW, makeLayout, OX, OY, type Room } from './layout';
 import { digRoute, nodeAt, reach, RISE, RN, RX, RY, type Reach } from './reach';
+// module-local aliases keep the per-cell loops off live import bindings
+const H = H_, W = W_, IS_LIQUID = IS_LIQUID_, IS_SOLID = IS_SOLID_, M = M_;
 
 const NAMES: string[][] = [
   ['The Upper Drift', 'Lantern Galleries', 'First Fallings'], ['Beekeeper Vaults', 'The Honeyed Archive', 'Slow Resin Halls'], ["The Mother's Loft", 'Dust Cathedral', 'The Moth Choir'],
@@ -51,7 +53,7 @@ function arena(c: Ctx, r: Room, exitRight: boolean): { ex: number; ey: number } 
   }
   const ex = exitRight ? r.x1 - 46 : r.x0 + 46, ey = pad(c, r, ex, 22, 58);
   b.rect(ex - 30, ey - 62, ex + 30, ey - 57, c.wall); for (const q of [ex - 30, ex + 26]) b.rect(q, ey - 67, q + 4, ey - 46, c.wall); // lintel over the way out
-  light(c, ex, ey - 26, 90, TEAL, 0.1); r.resv.push([exitRight ? r.x0 : r.x1 - 46, exitRight ? r.x0 + 46 : r.x1]);
+  r.resv.push([exitRight ? r.x0 : r.x1 - 46, exitRight ? r.x0 + 46 : r.x1]);
   const tier = (k: number): number => r.y1 - 34 * k;
   if (c.biome === 'amber') {
     for (let k = 0; k < 2; k++) { const x = span(c, r, 46, 60); if (x >= 0) basin(c, r, x, 46, 10, M.OIL); }
@@ -101,7 +103,7 @@ function dig(c: Ctx, path: number[], r: Reach, keep: { x: number; y: number }[])
     const cx = n % RX, cy = (n - cx) / RX, x = cx * RN + 2, y = r.foot[n] || (cy + 1) * RN;
     for (let yy = y - 23; yy < y; yy++) for (let xx = x - 8; xx < x + 8; xx++) { const m = b.get(xx, yy); if (IS_SOLID[m] && !safe(xx, yy)) b.set(xx, yy, M.AIR); }
     since = r.foot[n] ? 0 : since + 1;
-    if (since >= 6 || (i === path.length - 1 && since > 2)) { for (let xx = x - 11; xx < x + 11; xx++) for (let k = 0; k < 2; k++) if (b.get(xx, y + k) === M.AIR) b.set(xx, y + k, M.PLANK); since = 0; }
+    if (since >= 6 || (i === path.length - 1 && since > 2)) { for (let xx = x - 11; xx < x + 11; xx++) for (let k = 0; k < 2; k++) if (b.get(xx, y + k) === M.AIR && !keep.some((q) => Math.abs(xx - q.x) <= 14 && Math.abs(y - q.y) < 24)) b.set(xx, y + k, M.PLANK); since = 0; }
   });
 }
 
@@ -177,7 +179,7 @@ function dress(c: Ctx, spots: Spot[], ex: number, ey: number, sx: number, sy: nu
   const barrels = c.biome === 'amber' ? ['barrel_oil', 'barrel_oil', 'barrel_powder'] : c.biome === 'drowned' ? ['barrel_acid', 'barrel_powder', 'barrel_oil'] : ['barrel_powder', 'barrel_powder', 'barrel_oil'];
   for (const r of rooms) {
     if (r.role === 'spawn' || r.role === 'vault') continue; const l = of(r), area = r.gw * r.gh;
-    for (let i = 0; i < area * 2; i++) if (rng.chance(0.6)) { const s = pick(l, 6, 16); if (!s) continue; const t = rng.chance(0.55) ? 'crate' : (rng.pick(barrels) as 'barrel_oil'); put(c, t, s.x, s.y); if (t === 'crate' && rng.chance(0.4) && b.allAir(s.x - 6, s.y - 25, s.x + 6, s.y - 12)) put(c, 'crate', s.x, s.y - 12); }
+    for (let i = 0; i < area * 2; i++) if (rng.chance(0.6)) { const s = pick(l, 6, 16); if (!s) continue; const t = rng.chance(0.55) ? 'crate' : (rng.pick(barrels) as 'barrel_oil'); put(c, t, s.x, s.y); if (t === 'crate' && rng.chance(0.4) && b.allAir(s.x + 7, s.y - 13, s.x + 20, s.y) && b.allSolid(s.x + 7, s.y, s.x + 20, s.y + 1)) { put(c, 'crate', s.x + 13, s.y); used.push({ x: s.x + 13, y: s.y }); } } // props do not stack on each other: huddle instead
     if (rng.chance(0.08) && r.y1 - r.y0 > 70) { const s = pick(l, 8, 16); if (s) put(c, 'boulder', s.x, s.y); }
     const stand = c.biome === 'amber' ? ['pot', 'pot', 'bones', 'bookshelf', 'statue', 'grass'] : c.biome === 'drowned' ? ['mushroom', 'grass', 'grass', 'bones', 'pipe', 'statue'] : ['pot', 'bones', 'pipe', 'statue', 'pipe'];
     for (let i = 0; i < area * 5; i++) { const s = pick(l, 4, 11); if (s) deco(c, r.built ? rng.pick(stand) : rng.pick(c.biome === 'kiln' ? ['bones', 'bones', 'pot'] : ['grass', 'mushroom', 'bones', 'grass']), s.x, s.y); }
@@ -250,6 +252,10 @@ function attempt(seed: number, floor: number, loop: number): LevelData | null {
   const spots = spotsOf(c, r); if (spots.length < 40) return null;
   dress(c, spots, ex, ey, sr, sy); populate(c, spots, sr, sy); lay.rooms.push(...vaults); scatterGrain(c, spots, grainTarget(floor, loop), sr, sy, ex, ey);
   put(c, 'exit', ex, ey);
+  c.props = c.props.filter((p) => { // repairs may have moved a ceiling: hang things from what is there now
+    if (!p.rope) return true; const top = b.ceilAt(p.x, b.solid(p.x, p.y) ? p.y + 6 : p.y); if (b.solid(p.x, top) || p.y - top > 40) return false;
+    p.y = top; return b.allAir(p.x - 1, top, p.x + 2, top + 8);
+  });
   const names = NAMES[floor - 1] ?? NAMES[8];
   return { mat: b.mat, aux: auxOf(b.mat), enemies: c.enemies, props: c.props, info: { biome, floor, name: rng.pick(names), boss: boss ? c.enemies[0].type : null, spawn, exit, rooms: roomInfo(lay.rooms), lights: c.lights, decor: c.decor } };
 }

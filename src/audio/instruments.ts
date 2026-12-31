@@ -1,8 +1,9 @@
 /** Pitched voices: cached rendered notes for struck/plucked sounds, live oscillators for sustained ones. */
 import { Rng } from '../core/rng';
 import { Paint, karplus, mtof, type Buf } from './dsp';
-import { glide, panner, type Mixer } from './graph';
+import { panner, type Mixer } from './graph';
 import type { Inst } from './songs';
+import { Synth } from './synth';
 
 const NOTE: Record<Inst, (sr: number, f: number, seed: number) => Buf> = {
   oud: (sr, f, seed) => fin(sr, karplus(sr, f, 1.9, { bright: 0.42, t60: 1.7, pick: 0.17, seed }), (p) => { p.drive(3); p.noise(0, 0.03, { f0: 1100, q: 0.8, d: 0.025, gain: 0.25 }); p.thump(0, 180, 105, 0.02, 0.09, 0.22); }, 120),
@@ -34,18 +35,16 @@ const reed = [1, 0.18, 0.62, 0.14, 0.42, 0.1, 0.26, 0.06, 0.15, 0.04, 0.09];
 export interface Dest { dry: AudioNode; hall?: AudioNode; hallAmt?: number; echo?: AudioNode; echoAmt?: number }
 
 export class Instruments {
-  private notes = new Map<string, AudioBuffer>(); private waves: Record<string, PeriodicWave>;
+  private notes: Synth; private waves: Record<string, PeriodicWave>;
   live = 0;
-  constructor(readonly ctx: BaseAudioContext, private mix: Mixer) {
+  constructor(readonly ctx: BaseAudioContext, private mix: Mixer, worker: boolean) {
+    this.notes = new Synth(ctx, worker, 120);
     const w = (h: number[]): PeriodicWave => { const [r, i] = wave(h); return ctx.createPeriodicWave(r, i); };
     this.waves = { soft: w(soft), horn: w(horn), reed: w(reed) };
   }
-  note(inst: Inst, midi: number): AudioBuffer {
-    const k = inst + midi; let b = this.notes.get(k);
-    if (!b) { if (this.notes.size > 140) this.notes.delete(this.notes.keys().next().value!); const d = renderNote(inst, midi, this.ctx.sampleRate); b = this.ctx.createBuffer(1, d.length, this.ctx.sampleRate); b.copyToChannel(d, 0); }
-    else this.notes.delete(k); // re-insert → LRU
-    this.notes.set(k, b); return b;
-  }
+  note(inst: Inst, midi: number): AudioBuffer { return this.notes.get(inst + midi, () => renderNote(inst, midi, this.ctx.sampleRate)); }
+  /** pre-render notes in the worker */
+  prepare(l: [Inst, number][]): void { this.notes.ask(l.map(([inst, midi]) => ({ k: inst + midi, sr: this.ctx.sampleRate, inst, midi }))); }
   private route(g: AudioNode, d: Dest, t: number): AudioNode[] {
     const made: AudioNode[] = [g]; g.connect(d.dry);
     for (const [n, a] of [[d.hall, d.hallAmt], [d.echo, d.echoAmt]] as const) if (n && a) { const s = this.ctx.createGain(); s.gain.value = a; g.connect(s); s.connect(n); made.push(s); }
@@ -72,8 +71,9 @@ export class Instruments {
   pad(t: number, dur: number, notes: number[], g: number, cut: number, d: Dest, atk = 0.9, rel = 1.4): void {
     const c = this.ctx, end = t + dur + rel, f = c.createBiquadFilter(), a = c.createGain(); f.type = 'lowpass'; f.Q.value = 0.6;
     f.frequency.setValueAtTime(cut * 0.55, t); f.frequency.linearRampToValueAtTime(cut * 1.25, t + dur * 0.55); f.frequency.linearRampToValueAtTime(cut * 0.7, end);
-    env(a.gain, t, g / Math.sqrt(notes.length), atk, dur, rel); f.connect(a); const bag: AudioNode[] = [f, ...this.route(a, d, t)]; let last: OscillatorNode | null = null;
-    for (const m of notes) for (const s of [-1, 1]) last = this.osc('soft', mtof(m), s * (4 + (m % 3)), t, end + 0.02, f, false, bag);
+    env(a.gain, t, g / Math.sqrt(notes.length), atk, dur, rel); f.connect(a); const bag: AudioNode[] = [f, ...this.route(a, d, t)]; let last = null as OscillatorNode | null;
+    const side = c.createGain(); side.gain.value = 0.55; side.connect(f); bag.push(side); // unequal pair: shimmer without deep beating
+    notes.forEach((m, i) => { this.osc('soft', mtof(m), -2, t, end + 0.02, f, false, bag); last = this.osc('soft', mtof(m), 5 + ((i * 7 + m) % 5) * 0.9, t, end + 0.02, side, false, bag); });
     if (last) this.reap(last, bag);
   }
   bass(t: number, dur: number, midi: number, g: number, kind: 'round' | 'drive' | 'sub', d: Dest): void {
@@ -119,4 +119,3 @@ export class Instruments {
 function env(p: AudioParam, t: number, g: number, atk: number, dur: number, rel: number, sus = 1): void {
   const a = Math.min(atk, dur * 0.8); p.setValueAtTime(0, t); p.linearRampToValueAtTime(g, t + a); p.linearRampToValueAtTime(g * sus, t + Math.max(a + 0.001, dur)); p.linearRampToValueAtTime(0, t + dur + rel);
 }
-export { glide };

@@ -1,5 +1,7 @@
-import { PLAYER_H, PLAYER_W, WORLD_H as H, WORLD_W as W } from '../../core/constants';
-import { IS_LIQUID, IS_SOLID, M } from '../../core/materials';
+import { PLAYER_H, PLAYER_W, WORLD_H as H_, WORLD_W as W_ } from '../../core/constants';
+import { IS_LIQUID as IS_LIQUID_, IS_SOLID as IS_SOLID_, M as M_ } from '../../core/materials';
+// module-local aliases keep the per-cell loops off live import bindings
+const H = H_, W = W_, IS_LIQUID = IS_LIQUID_, IS_SOLID = IS_SOLID_, M = M_;
 
 /** Coarse movement model. Nodes are 4×4 cells. A body on the ground owns RISE upward-or-sideways steps, then it can only fall
  *  (at most one step sideways per step down): 40 units up and 80 across, a little less than the real base jump. */

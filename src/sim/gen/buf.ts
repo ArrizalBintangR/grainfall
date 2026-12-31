@@ -1,6 +1,8 @@
-import { WORLD_H as H, WORLD_W as W } from '../../core/constants';
+import { WORLD_H as H_, WORLD_W as W_ } from '../../core/constants';
 import { hash01 } from '../../core/dmath';
-import { IS_LIQUID, IS_POWDER, IS_SOLID, M } from '../../core/materials';
+import { IS_LIQUID as IS_LIQUID_, IS_POWDER as IS_POWDER_, IS_SOLID as IS_SOLID_, M as M_ } from '../../core/materials';
+// module-local aliases keep the per-cell loops off live import bindings
+const H = H_, W = W_, IS_LIQUID = IS_LIQUID_, IS_POWDER = IS_POWDER_, IS_SOLID = IS_SOLID_, M = M_;
 
 export const BORDER = 6;
 

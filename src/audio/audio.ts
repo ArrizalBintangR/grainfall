@@ -37,7 +37,7 @@ export class AudioEngine {
   }
   /** Build the graph on any context. Offline rendering passes offline = true so state checks are skipped. */
   attach(ctx: BaseAudioContext, dest: AudioNode, offline = false): void {
-    const mix = new Mixer(ctx, dest), bank = new Bank(ctx), ins = new Instruments(ctx, mix), music = new Director(mix, ins, bank), sfx = new Sfx(mix, bank, music);
+    const mix = new Mixer(ctx, dest), bank = new Bank(ctx, !offline), ins = new Instruments(ctx, mix, !offline), music = new Director(mix, ins, bank), sfx = new Sfx(mix, bank, music);
     this.core = { ctx, mix, bank, ins, music, sfx, amb: new Ambience(mix, sfx) }; this.offline = offline; this.songKey = ''; this.applyVolumes(0.005);
   }
   /** debug readout */

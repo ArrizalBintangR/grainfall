@@ -32,7 +32,7 @@ export abstract class EnemyRig {
 }
 /** common tinting; returns the pen */
 export function enemyPen(e: Env, r: EnemyRig, n: EnemyEnt, layer = 5): Pen {
-  const p = e.pen.begin(e.b, layer), t = e.t, st = n.st; p.flash = n.flash > 0 ? 0.9 : 0;
+  const p = e.pen.begin(e.b, layer), t = e.t, st = n.st; p.flash = n.flash > 0 ? (n.boss ? 0.32 : 0.85) : 0;
   if (st.frozen > 0) { p.tint = 0xa8ecff; p.tintK = 0.62; p.add = 0.05; } else if (st.burn > 0) { p.tint = 0xff7a30; p.tintK = 0.26 + 0.1 * Math.sin(t * 23 + r.seed); } else if (st.acid > 0) { p.tint = 0x9be22d; p.tintK = 0.3; } else if (st.shock > 0) { p.tint = 0xd0f0ff; p.tintK = Math.sin(t * 70) > 0.2 ? 0.55 : 0; } else if (st.wet > 0) { p.tint = 0x2a5a78; p.tintK = 0.22; } else if (st.oiled > 0) { p.tint = 0x17121f; p.tintK = 0.5; } else if (st.slow > 0) { p.tint = 0x8ac8e0; p.tintK = 0.3; }
   if (n.elite === 5) { p.tint = 0x9fb0c8; p.tintK = Math.max(p.tintK, 0.45); }
   if (n.st.burn > 0 && Math.random() < e.dt * 30) e.parts.spawn(K.EMBER, n.x + (Math.random() - 0.5) * n.w, n.y + (Math.random() - 0.5) * n.h, 0, -26, 0.7, 0.8, 0xff8a30);

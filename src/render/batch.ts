@@ -90,5 +90,4 @@ export class Batch implements IBatch {
     }
     return out;
   }
-  layerOf(): Uint8Array { return this.main.layer; }
 }

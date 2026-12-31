@@ -24,7 +24,7 @@ const BIOME_IX: Record<BiomeId, number> = { hub: 0, amber: 1, drowned: 2, kiln: 
 interface Mood { amb: number[]; sky: number[]; deep: number[]; fog: number; wall: number[]; shadow: number[]; high: number[] }
 const MOOD: Record<BiomeId, Mood> = {
   hub: { amb: [0.153, 0.119, 0.178], sky: [0.320, 0.240, 0.248], deep: [0.178, 0.136, 0.204], fog: 0.030, wall: [0.98, 0.94, 1.06], shadow: [0.95, 0.93, 1.12], high: [1.06, 1.0, 0.92] },
-  amber: { amb: [0.145, 0.119, 0.196], sky: [0.304, 0.232, 0.240], deep: [0.187, 0.133, 0.187], fog: 0.032, wall: [0.86, 0.86, 1.02], shadow: [0.94, 0.92, 1.14], high: [1.07, 1.0, 0.90] },
+  amber: { amb: [0.145, 0.119, 0.196], sky: [0.304, 0.232, 0.240], deep: [0.187, 0.133, 0.187], fog: 0.032, wall: [0.98, 0.96, 1.08], shadow: [0.94, 0.92, 1.14], high: [1.07, 1.0, 0.90] },
   drowned: { amb: [0.088, 0.153, 0.212], sky: [0.176, 0.304, 0.344], deep: [0.093, 0.153, 0.212], fog: 0.042, wall: [0.92, 1.0, 1.06], shadow: [0.86, 1.0, 1.12], high: [1.02, 1.02, 0.95] },
   kiln: { amb: [0.178, 0.105, 0.145], sky: [0.288, 0.168, 0.176], deep: [0.187, 0.105, 0.136], fog: 0.036, wall: [1.0, 0.92, 1.0], shadow: [1.04, 0.91, 1.04], high: [1.08, 0.98, 0.89] },
 };
@@ -42,7 +42,7 @@ class Renderer implements IRenderer {
   // formats
   private U8!: Fmt; private HDR!: Fmt; private ems = 1; private hdr = 1;
   // programs
-  private p!: Record<'fh' | 'fv' | 'terrain' | 'medium' | 'inst' | 'add' | 'shadow' | 'light' | 'base' | 'down' | 'up' | 'trail' | 'final' | 'copy', Prog>;
+  private p!: Record<'fh' | 'fv' | 'terrain' | 'medium' | 'inst' | 'add' | 'shadow' | 'light' | 'base' | 'down' | 'up' | 'trail' | 'final', Prog>;
   private par!: Record<BiomeId, Prog>;
   // resources
   private gridTex!: WebGLTexture; private noise!: WebGLTexture; private mc!: WebGLTexture; private mn!: WebGLTexture;
@@ -96,7 +96,6 @@ class Renderer implements IRenderer {
       inst: P('inst', S.INST_VS, S.INST_FS(e)), add: P('add', S.INST_VS, S.ADD_FS(h)),
       shadow: P('shadow', F, S.SHADOW_FS), light: P('light', S.LIGHT_VS, S.LIGHT_FS(h)), base: P('base', F, S.BASE_FS(e, h)),
       down: P('down', F, S.DOWN_FS), up: P('up', F, S.UP_FS), trail: P('trail', F, S.TRAIL_FS), final: P('final', S.FINAL_VS, S.FINAL_FS(h)),
-      copy: P('copy', F, S.TRAIL_FS),
     };
     this.par = { hub: P('par-hub', F, parallaxFS('hub')), amber: P('par-amber', F, parallaxFS('amber')), drowned: P('par-drowned', F, parallaxFS('drowned')), kiln: P('par-kiln', F, parallaxFS('kiln')) };
 
@@ -277,11 +276,11 @@ class Renderer implements IRenderer {
     this.pyramid(this.ind, G.tex[2]!, this.bw, this.bh, 0, 1.0);
 
     // lights
-    const nl = this.prepareLights(grid);
+    const nl = this.prepareLights();
     const nSh = this.nShadow;
     if (nSh > 0) {
       const T = this.tShadow!;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo); gl.viewport(0, 0, T.w, nSh * 1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo); gl.viewport(0, 0, T.w, nSh);
       // rows are addressed by gl_FragCoord.y, so only nSh rows are rasterised
       this.p.shadow.use().tex('uGrid', 0, this.gridTex).f('uAng', T.w);
       gl.uniform4fv(this.p.shadow.l('uL[0]'), this.shadowData); this.full();
@@ -396,7 +395,7 @@ class Renderer implements IRenderer {
   }
 
   private nShadow = 0;
-  private prepareLights(_grid: Grid): number {
+  private prepareLights(): number {
     const n0 = this.nLights, ord = this.order, sc = this.score, D = this.lightData, SD = this.shadowData;
     ord.length = n0; for (let i = 0; i < n0; i++) ord[i] = i;
     ord.sort((a, b) => sc[b]! - sc[a]!);
